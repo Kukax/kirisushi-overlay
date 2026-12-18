@@ -19,7 +19,8 @@ Si el modelo no está, se descarga solo desde HuggingFace (rhasspy/piper-voices)
 a assets/piper/. Voces en español: es_ES-davefx-medium (default),
 es_ES-sharvard-medium, es_ES-carlfm-x_low, es_ES-mls_9972-low,
 es_ES-mls_10246-low, es_MX-ald-medium, es_MX-ald-x_low, es_MX-claude-high
-y es_AR-daniela-high. Para escucharlas todas: probar-voces.bat.
+y es_AR-daniela-high. Además, de la comunidad: es_ES-alba-medium (femenina)
+y es_MX-cortana-high. Para escucharlas todas: probar-voces.bat.
 
 Endpoints:
     POST /tts    {"text": "...", "length_scale": 1.0, "noise_scale": 0.667, "noise_w": 0.8}
@@ -39,6 +40,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_VOICE = "es_ES-davefx-medium"
+
+# Voces comunitarias de Piper que no viven en rhasspy/piper-voices.
+# Se guardan localmente con el nombre de voz elegido, igual que las oficiales.
+VOICE_SOURCES = {
+    "es_ES-alba-medium": {
+        "onnx": "https://huggingface.co/Dancenteno/voz-alba-piper/resolve/main/es_ES-alba-mejor_mos-medium.onnx",
+        "json": "https://huggingface.co/Dancenteno/voz-alba-piper/resolve/main/es_ES-alba-mejor_mos-medium.onnx.json",
+    },
+    "es_MX-cortana-high": {
+        "onnx": "https://huggingface.co/fox3000foxy/piper-voices-collection/resolve/main/HirCoir--Piper-TTS-Spanish/es_MX-cortana-19669-epoch-high.onnx.onnx",
+        "json": "https://huggingface.co/fox3000foxy/piper-voices-collection/resolve/main/HirCoir--Piper-TTS-Spanish/es_MX-cortana-19669-epoch-high.onnx.onnx.json",
+    },
+}
 
 
 def default_model_path(voice_name):
@@ -67,22 +81,26 @@ def read_config_voice():
 def ensure_model(model_path, voice_name):
     if os.path.exists(model_path) and os.path.exists(model_path + ".json"):
         return
-    match = re.match(r"^([a-z]{2})_([A-Z]{2})-([a-z0-9_]+)-([a-z0-9_]+)$", voice_name)
-    if not match:
-        raise SystemExit(
-            f"Nombre de voz inválido: {voice_name!r}. "
-            "Formato esperado: es_ES-davefx-medium (idioma_REGION-orador-calidad), "
-            "o pasá --model con la ruta a tu .onnx."
+    sources = VOICE_SOURCES.get(voice_name)
+    if sources:
+        files = ((".onnx", model_path, sources["onnx"]), (".onnx.json", model_path + ".json", sources["json"]))
+    else:
+        match = re.match(r"^([a-z]{2})_([A-Z]{2})-([a-z0-9_]+)-([a-z0-9_]+)$", voice_name)
+        if not match:
+            raise SystemExit(
+                f"Nombre de voz inválido: {voice_name!r}. "
+                "Formato esperado: es_ES-davefx-medium (idioma_REGION-orador-calidad), "
+                "o pasá --model con la ruta a tu .onnx."
+            )
+        lang, region, speaker, quality = match.groups()
+        base = (
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
+            f"{lang}/{lang}_{region}/{speaker}/{quality}/{voice_name}"
         )
-    lang, region, speaker, quality = match.groups()
-    base = (
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-        f"{lang}/{lang}_{region}/{speaker}/{quality}/{voice_name}"
-    )
-    for suffix, dest in ((".onnx", model_path), (".onnx.json", model_path + ".json")):
+        files = ((".onnx", model_path, base + ".onnx"), (".onnx.json", model_path + ".json", base + ".onnx.json"))
+    for suffix, dest, url in files:
         if os.path.exists(dest):
             continue
-        url = base + suffix
         print(f"Descargando voz ({suffix}) desde {url} ...", flush=True)
         urllib.request.urlretrieve(url, dest)
     print(f"Voz lista: {model_path}", flush=True)

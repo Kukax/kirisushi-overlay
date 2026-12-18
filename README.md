@@ -318,9 +318,12 @@ Para comparar voces: ejecutá `probar-voces.bat` (descarga y genera una muestra
 por voz en `assets/piper/samples/`) y abrí `probar-voces.html`. Están todas las
 voces en español de Piper: `es_ES-davefx-medium`, `es_ES-sharvard-medium`,
 `es_ES-carlfm-x_low`, `es_ES-mls_9972-low`, `es_ES-mls_10246-low`,
-`es_MX-ald-medium`, `es_MX-ald-x_low`, `es_MX-claude-high` y
-`es_AR-daniela-high` (la primera vez descarga ~600 MB; las voces quedan
-guardadas en `assets/piper/`). En el panel
+`es_MX-ald-medium`, `es_MX-ald-x_low`, `es_MX-claude-high`,
+`es_AR-daniela-high` y dos voces de la comunidad: `es_ES-alba-medium`
+(femenina, España, Apache-2.0) y `es_MX-cortana-high` (México, alta; modelo
+comunitario con licencia no indicada, no es la voz oficial de Microsoft).
+La primera vez descarga ~700 MB; las voces quedan guardadas en
+`assets/piper/`. En el panel
 `configurar.html` podés escribir la voz elegida en **Voz de Piper**
 (`ttsVoice` en `config.local.js`; vacío usa `es_ES-davefx-medium`): guardá en
 `config.local.js` y reiniciá `iniciar-piper.bat` para que la tome. El panel
