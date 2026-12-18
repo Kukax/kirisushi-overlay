@@ -56,23 +56,48 @@
     <p>
       Cada tarjeta es una voz distinta leyendo la misma frase. Si un
       reproductor no carga, ejecutá <code>probar-voces.bat</code> primero
-      (genera los archivos en <code>assets/piper/samples/</code>). Cuando
+      (descarga las voces en español —unos 600 MB la primera vez— y genera
+      los archivos en <code>assets/piper/samples/</code>). Cuando
       elijas, podés cargar esa voz en el panel <code>configurar.html</code>
       («Voz de Piper») o usar <code>iniciar-piper.bat --voice NOMBRE</code>.
     </p>
     <button type="button" id="play-all">▶ Escuchar todas en orden</button>
 
     <div class="card">
-      <strong>es_ES-davefx-medium (default)</strong>
+      <strong>es_ES-davefx-medium · España · media (default)</strong>
       <audio controls preload="metadata" src="assets/piper/samples/es_ES-davefx-medium.wav"></audio>
     </div>
     <div class="card">
-      <strong>es_ES-sharvard-medium</strong>
+      <strong>es_ES-sharvard-medium · España · media</strong>
       <audio controls preload="metadata" src="assets/piper/samples/es_ES-sharvard-medium.wav"></audio>
     </div>
     <div class="card">
-      <strong>es_MX-ald-medium</strong>
+      <strong>es_ES-carlfm-x_low · España · baja/rápida</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_ES-carlfm-x_low.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_ES-mls_9972-low · España · baja</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_ES-mls_9972-low.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_ES-mls_10246-low · España · baja</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_ES-mls_10246-low.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_MX-ald-medium · México · media</strong>
       <audio controls preload="metadata" src="assets/piper/samples/es_MX-ald-medium.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_MX-ald-x_low · México · baja/rápida</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_MX-ald-x_low.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_MX-claude-high · México · alta</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_MX-claude-high.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_AR-daniela-high · Argentina · alta</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_AR-daniela-high.wav"></audio>
     </div>
 
     <script>

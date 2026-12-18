@@ -17,7 +17,9 @@ elegís en el panel configurar.html se aplica al reiniciar iniciar-piper.bat.
 
 Si el modelo no está, se descarga solo desde HuggingFace (rhasspy/piper-voices)
 a assets/piper/. Voces en español: es_ES-davefx-medium (default),
-es_ES-sharvard-medium, es_MX-ald-medium, es_ES-carlfm-x_low, etc.
+es_ES-sharvard-medium, es_ES-carlfm-x_low, es_ES-mls_9972-low,
+es_ES-mls_10246-low, es_MX-ald-medium, es_MX-ald-x_low, es_MX-claude-high
+y es_AR-daniela-high. Para escucharlas todas: probar-voces.bat.
 
 Endpoints:
     POST /tts    {"text": "...", "length_scale": 1.0, "noise_scale": 0.667, "noise_w": 0.8}

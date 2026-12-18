@@ -19,7 +19,17 @@ import urllib.request
 import wave
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_VOICES = ["es_ES-davefx-medium", "es_ES-sharvard-medium", "es_MX-ald-medium"]
+DEFAULT_VOICES = [
+    "es_ES-davefx-medium",       # España, media
+    "es_ES-sharvard-medium",     # España, media (2 hablantes)
+    "es_ES-carlfm-x_low",        # España, rápida/baja
+    "es_ES-mls_9972-low",        # España, baja
+    "es_ES-mls_10246-low",       # España, baja
+    "es_MX-ald-medium",          # México, media
+    "es_MX-ald-x_low",           # México, rápida/baja
+    "es_MX-claude-high",         # México, alta (más pesada)
+    "es_AR-daniela-high",        # Argentina, alta (más pesada)
+]
 SAMPLE_TEXT = "Hola, soy Kirisushi25. Este es el chat de mi canal."
 
 
