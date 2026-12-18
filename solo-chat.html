@@ -23,8 +23,7 @@
     </svg>
 
     <div id="stage">
-      <!-- encuesta del chat (la abre un mod; el chat vota con números) -->
-      <div class="poll-card" id="poll-card" hidden>
+      <!-- encuesta del chat (la abre un mod; el chat vota con números) -->      <div class="poll-card" id="poll-card" hidden>
         <div class="poll-head"><span>encuesta</span><span id="poll-timer"></span></div>
         <div class="poll-question" id="poll-question"></div>
         <div class="poll-options" id="poll-options"></div>
@@ -49,6 +48,15 @@
           <svg class="foot-star" aria-hidden="true"><use href="#i-star" /></svg>
         </footer>
       </section>
+
+      <!-- carita opcional: se activa con chatMascot (panel o config.js) -->
+      <div class="mascot" id="mascot" hidden>
+        <div class="mascot-card">
+          <img class="face is-on" id="face-a" src="assets/faces/cheer.png" alt="" />
+          <img class="face" id="face-b" src="" alt="" />
+        </div>
+        <span class="mascot-pin" aria-hidden="true"><svg><use href="#i-star" /></svg></span>
+      </div>
     </div>
 
     <script src="config.js"></script>

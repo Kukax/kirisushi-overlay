@@ -76,6 +76,7 @@ window.OVERLAY_CONFIG = {
   emoteBoost: true,    // mensajes de puros emotes, más grandes
   faceCommands: "mod", // caritas por comando: "mod" (solo mods/streamer) o "all" (todo el chat)
   faceCooldownSec: 15, // cooldown entre caritas cuando faceCommands es "all"
+  chatMascot: false,   // mostrar la carita también en solo-chat.html (útil para probar comandos)
 
   // Personalización sin tocar código (la futura pantalla de edición
   // va a escribir estos mismos valores). Vacío = estilo actual.

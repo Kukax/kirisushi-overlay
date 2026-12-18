@@ -79,6 +79,7 @@
   const testAlertKind = opt("alertatest", "").toLowerCase();
   const avatarPath = String(opt("avatar", CFG.avatar || "")).trim();
   const facesDir = String(opt("faces", CFG.facesDir || "")).trim().replace(/\/+$/, "");
+  const chatMascot = opt("mascot", CFG.chatMascot ? "1" : "0") !== "0";
   const forceDemo = opt("demo", CFG.demo ? "1" : "0") !== "0";
   const showBg = opt("bg", "0") !== "0";
   const demo = forceDemo || !channel;
@@ -98,6 +99,10 @@
 
   const $ = (id) => document.getElementById(id);
   const mascot = $("mascot");
+  // En index/sin-cam la carita siempre está; en solo chat es opcional.
+  if (mascot && document.body.classList.contains("layout-chatonly")) {
+    mascot.hidden = !chatMascot;
+  }
   const faceLayers = [$("face-a"), $("face-b")];
   const messagesEl = $("messages");
   const chatSub = $("chat-sub");

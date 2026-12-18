@@ -54,6 +54,7 @@
     chatOpacity: 92,
     faceCommands: "mod",
     faceCooldownSec: 15,
+    chatMascot: false,
     alertMinBits: 100,
     ttsEnabled: false,
     ttsUrl: "http://127.0.0.1:5000/tts",
@@ -233,6 +234,8 @@
     if (minToggle) minToggle.checked = state.chatMinimal === true;
     const boostToggle = $("f-emoteboost");
     if (boostToggle) boostToggle.checked = state.emoteBoost !== false;
+    const mascotToggle = $("f-chatmascot");
+    if (mascotToggle) mascotToggle.checked = state.chatMascot === true;
     syncHexLabels();
   }
 
@@ -444,6 +447,7 @@
   for (const [id, key] of [
     ["f-chatminimal", "chatMinimal"],
     ["f-emoteboost", "emoteBoost"],
+    ["f-chatmascot", "chatMascot"],
   ]) {
     $(id).addEventListener("change", (event) => {
       state[key] = event.target.checked;

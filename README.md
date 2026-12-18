@@ -110,9 +110,12 @@ de cámara, sin personita, sin nombre y sin decoraciones.
 ![Vista previa del overlay solo chat](preview-solo-chat.png)
 
 El chat es el mismo de las otras versiones (colores, badges, emotes) y lee el
-canal de tu `config.js`. Obviamente acá los comandos `!cheer` / `!wink` no
-hacen nada visible, porque no hay caritas que cambiar: los mensajes se ven
-como texto y nada más. Esta versión no muestra alertas: para eso está
+canal de tu `config.js`. Por defecto no hay carita, así que los comandos
+`!cheer` / `!wink` no cambian nada visible. Si querés probarlos (o usarlos),
+activá **"Mostrar la carita también en solo chat"** en el panel (o
+`chatMascot: true` en `config.js`, o `?mascot=1` en la URL): aparece la
+personita abajo a la derecha y los comandos y teclas funcionan igual que en
+las otras versiones. Esta versión no muestra alertas: para eso está
 `solo-alertas.html`, como fuente separada.
 
 En OBS: **Fuentes → + → Navegador** → `overlay/solo-chat.html`, 1920x1080,
@@ -183,7 +186,8 @@ stream).
 
 ## Cambiar la carita
 
-La carita cambia sola y vuelve a la de siempre a los 12 segundos.
+Aplica a `index.html` y `sin-cam.html` (y a `solo-chat.html` si activaste
+`chatMascot`). La carita cambia sola y vuelve a la de siempre a los 12 segundos.
 
 - **Teclas** con la ventana enfocada: `1` cheer, `2` smug, `3` bored,
   `4` nervous, `5` wink, `6` angry, `0` vuelve a la default.
@@ -278,6 +282,7 @@ frenar/reactivar al instante. La URL del servidor es `ttsUrl` en
 | `channel` | `?channel=sofiplays` | Canal de Twitch |
 | `name` | `?name=SOFI` | Nombre de la plaquita |
 | `face` | `?face=wink` | Carita inicial |
+| `mascot` | `?mascot=1` | Muestra la carita en `solo-chat.html` |
 | `demo` | `?demo=1` / `?demo=0` | Fuerza o apaga el chat de ejemplo |
 | `bg` | `?bg=1` | Fondo de prueba (en OBS dejalo apagado) |
 | `tag` | `?tag=0` | Oculta el cartel "vista previa" |

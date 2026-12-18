@@ -672,6 +672,15 @@ svg {
   display: none;
 }
 
+/* Carita opcional de solo-chat.html (chatMascot): abajo a la derecha,
+   lejos de la cajita del chat (por defecto abajo a la izquierda). */
+.layout-chatonly .mascot {
+  top: auto;
+  left: auto;
+  right: 56px;
+  bottom: 56px;
+}
+
 /* ------------------------------------------------------------
    Versión solo alertas (solo-alertas.html)
    Sin lienzo 1920x1080 escalado: la fuente del navegador tiene
