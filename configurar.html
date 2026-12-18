@@ -19,11 +19,11 @@
         <p>Lo que edites acá se aplica a todas las versiones (stream y monitor).</p>
       </div>
       <div class="toolbar">
-        <button type="button" id="btn-link-file" class="btn" hidden>Vincular config.js de esta PC…</button>
-        <button type="button" id="btn-save-file" class="btn primary" hidden disabled>Guardar en config.js</button>
+        <button type="button" id="btn-link-file" class="btn" hidden>Vincular config.local.js de esta PC…</button>
+        <button type="button" id="btn-save-file" class="btn primary" hidden disabled>Guardar en config.local.js</button>
         <button type="button" id="btn-save" class="btn primary">Guardar en este navegador</button>
         <button type="button" id="btn-reset" class="btn">Restablecer</button>
-        <button type="button" id="btn-download-js" class="btn">Descargar config.js</button>
+        <button type="button" id="btn-download-js" class="btn">Descargar config.local.js</button>
         <button type="button" id="btn-download-json" class="btn">Exportar JSON</button>
         <label class="btn file-btn" for="import-file">Importar JSON</label>
         <input type="file" id="import-file" accept=".json,application/json" hidden />
@@ -280,12 +280,12 @@
           <h2>Enlaces para OBS / celular</h2>
           <ol class="steps">
             <li>Editá lo que quieras (la vista previa se actualiza sola).</li>
-            <li>En la PC del OBS: <strong>Vincular config.js</strong> una sola vez (elegís el archivo) y después <strong>Guardar en config.js</strong> tras cada cambio — el panel escribe el archivo por vos. Sin esa opción (otro navegador o celular): <strong>Descargar config.js</strong> y reemplazarlo a mano en la carpeta.</li>
-            <li>En OBS: apagá y prendé el ojo de la fuente del overlay (o refrescala). ¡Ya está en el stream! Para que el monitor de Vercel coincida, subí ese mismo <code>config.js</code> al repo y redeployá.</li>
+            <li>En la PC del OBS: <strong>Vincular config.local.js</strong> una sola vez (elegís el archivo) y después <strong>Guardar en config.local.js</strong> tras cada cambio — el panel escribe el archivo por vos. Sin esa opción (otro navegador o celular): <strong>Descargar config.local.js</strong> y reemplazarlo a mano en la carpeta.</li>
+            <li>En OBS: apagá y prendé el ojo de la fuente del overlay (o refrescala). ¡Ya está en el stream! <strong>Para actualizar el overlay</strong> (código y opciones nuevas sin perder tus ajustes) ejecutá <code>actualizar.bat</code> en la PC. Para que el monitor publicado coincida, subí también tu <code>config.local.js</code> al deploy.</li>
           </ol>
           <p class="hint" id="link-status"></p>
           <label class="hint" id="autosave-row" hidden><input type="checkbox" id="autosave-toggle" checked /> Guardado automático en el archivo vinculado</label>
-          <p class="hint">Editar acá <strong>no</strong> actualiza sola la fuente de OBS: el cambio llega cuando el <code>config.js</code> nuevo está en la carpeta local. Alternativa rápida sin escribir el archivo: escribí abajo la ruta local de la carpeta en la PC del OBS y los botones copiarán enlaces <code>file://…#cfg=</code> listos para pegar en la propiedad URL de la fuente.</p>
+          <p class="hint">Editar acá <strong>no</strong> actualiza sola la fuente de OBS: el cambio llega cuando el <code>config.local.js</code> nuevo está en la carpeta local. <code>config.js</code> son los valores por defecto (se reemplaza al actualizar); tus cambios van en <code>config.local.js</code> y se conservan. Alternativa rápida sin escribir el archivo: escribí abajo la ruta local de la carpeta en la PC del OBS y los botones copiarán enlaces <code>file://…#cfg=</code> listos para pegar en la propiedad URL de la fuente.</p>
           <label class="field">
             <span>Ruta local en la PC del OBS (opcional, para enlaces file://)</span>
             <input type="text" id="local-path" placeholder="C:\Users\TuUsuario\...\overlay" />
@@ -323,6 +323,7 @@
     <div class="toast" id="toast" role="status"></div>
 
     <script src="config.js"></script>
+    <script src="config.local.js"></script>
     <script src="configurar.js" defer></script>
   </body>
 </html>

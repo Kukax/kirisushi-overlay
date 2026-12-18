@@ -1,8 +1,8 @@
 /* ============================================================
    Panel de configuración del overlay
    Edita el mismo estado que consume overlay.js (config.js +
-   localStorage + #cfg= en la URL). Sin backend: se distribuye
-   con enlace para OBS, JSON o config.js descargable.
+   config.local.js + localStorage + #cfg= en la URL). Sin backend:
+   se distribuye con enlace para OBS, JSON o config.local.js descargable.
    ============================================================ */
 
 (() => {
@@ -564,7 +564,7 @@
 
   function updateSavedNote() {
     $("saved-note").textContent = storedCfg
-      ? "Tenés cambios guardados en este navegador. Para llevarlos al stream: copiá un enlace de arriba o descargá el config.js y subilo a Vercel."
+      ? "Tenés cambios guardados en este navegador. Para llevarlos al stream: copiá un enlace de arriba o descargá config.local.js y ponelo en la carpeta overlay."
       : "";
   }
 
@@ -596,15 +596,40 @@
     toast("Valores restablecidos");
   });
 
-  function buildConfigText() {
+  function buildLocalConfigText() {
+    const defaults = window.OVERLAY_DEFAULTS || {};
+    const changed = diffConfig(state, defaults) || {};
     const header =
-      "/* Generado desde el panel configurar.html — reemplazar overlay/config.js y redeployar. */\n";
-    return `${header}window.OVERLAY_CONFIG = ${JSON.stringify(state, null, 2)};\n`;
+      "/* Tus ajustes personales del overlay — generado desde configurar.html.\n" +
+      "   Este archivo NO se reemplaza al actualizar (actualizar.bat lo conserva).\n" +
+      "   Se carga después de config.js y pisa solo lo que está acá. */\n";
+    return `${header}Object.assign((window.OVERLAY_CONFIG = window.OVERLAY_CONFIG || {}), ${JSON.stringify(changed, null, 2)});\n`;
+  }
+
+  // Guarda solo lo que difiere de los valores por defecto, para que las
+  // opciones nuevas y los defaults actualizados lleguen con cada update.
+  function diffConfig(value, base) {
+    if (Array.isArray(value)) {
+      return JSON.stringify(value) === JSON.stringify(base) ? undefined : value;
+    }
+    if (value && typeof value === "object") {
+      const out = {};
+      let any = false;
+      for (const [key, item] of Object.entries(value)) {
+        const diff = diffConfig(item, base && typeof base === "object" ? base[key] : undefined);
+        if (diff !== undefined) {
+          out[key] = diff;
+          any = true;
+        }
+      }
+      return any ? out : undefined;
+    }
+    return value === base ? undefined : value;
   }
 
   $("btn-download-js").addEventListener("click", () => {
-    download("config.js", buildConfigText(), "text/javascript");
-    toast("config.js descargado — reemplazalo en la carpeta overlay de la PC");
+    download("config.local.js", buildLocalConfigText(), "text/javascript");
+    toast("config.local.js descargado — reemplazalo en la carpeta overlay de la PC");
   });
 
   $("btn-download-json").addEventListener("click", () => {
@@ -669,9 +694,10 @@
   });
 
   /* ---------------- Archivo local vinculado (PC, Chrome/Edge) ----------------
-     showOpenFilePicker + IndexedDB: el panel escribe overlay/config.js
-     directo en el disco. En otros navegadores/celular no existe la API
-     y queda el flujo de descargar el archivo y reemplazarlo a mano. */
+     showOpenFilePicker + IndexedDB: el panel escribe overlay/config.local.js
+     directo en el disco (nunca config.js, que son los defaults que se
+     actualizan). En otros navegadores/celular no existe la API y queda
+     el flujo de descargar el archivo y reemplazarlo a mano. */
   const supportsFsAccess = "showOpenFilePicker" in window;
   let linkedHandle = null;
 
@@ -704,11 +730,17 @@
   }
 
   function parseConfigText(text) {
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
-    if (start < 0 || end <= start) return null;
+    // config.local.js usa Object.assign(..., { ... }); config.js usa = { ... };
+    const assign = text.match(/Object\.assign\s*\([\s\S]*?,\s*(\{[\s\S]*\})\s*\)\s*;?\s*$/);
+    let body = assign ? assign[1] : null;
+    if (!body) {
+      const start = text.indexOf("{");
+      const end = text.lastIndexOf("}");
+      if (start < 0 || end <= start) return null;
+      body = text.slice(start, end + 1);
+    }
     try {
-      return JSON.parse(text.slice(start, end + 1));
+      return JSON.parse(body);
     } catch {
       return null;
     }
@@ -725,15 +757,21 @@
     if (el) el.textContent = message;
   }
 
+  function isLegacyHandle(handle) {
+    return !!handle && /^config\.js$/i.test(handle.name || "");
+  }
+
   function showLinkedUI() {
     $("autosave-row").hidden = !linkedHandle;
     $("btn-save-file").disabled = !linkedHandle;
     $("btn-link-file").textContent = linkedHandle
-      ? `Revincular config.js (${linkedHandle.name})…`
-      : "Vincular config.js de esta PC…";
+      ? `Revincular config.local.js (${linkedHandle.name})…`
+      : "Vincular config.local.js de esta PC…";
     setLinkStatus(
       linkedHandle
-        ? `Archivo vinculado: ${linkedHandle.name} — «Guardar en config.js» escribe directo en la PC.`
+        ? isLegacyHandle(linkedHandle)
+          ? `Vinculaste ${linkedHandle.name} (valores por defecto). Revinculá config.local.js para que tus ajustes no se pierdan al actualizar.`
+          : `Archivo vinculado: ${linkedHandle.name} — «Guardar en config.local.js» escribe directo en la PC.`
         : "",
     );
   }
@@ -770,13 +808,20 @@
 
   async function saveToLinkedFile(fromAutosave) {
     if (!linkedHandle) {
-      if (!fromAutosave) toast("Primero vinculá el config.js");
+      if (!fromAutosave) toast("Primero vinculá config.local.js");
+      return false;
+    }
+    if (isLegacyHandle(linkedHandle)) {
+      setLinkStatus(
+        "Vinculaste config.js (valores por defecto). Revinculá config.local.js para guardar tus ajustes sin que se pierdan al actualizar.",
+      );
+      if (!fromAutosave) toast("Ese es config.js: vinculá config.local.js");
       return false;
     }
     try {
       if (!(await ensureWritePermission(linkedHandle))) throw new Error("sin permiso");
       const writable = await linkedHandle.createWritable();
-      await writable.write(buildConfigText());
+      await writable.write(buildLocalConfigText());
       await writable.close();
       try {
         localStorage.setItem(CUSTOM_KEY, JSON.stringify(state));
@@ -785,10 +830,10 @@
       }
       const time = new Date().toLocaleTimeString();
       setLinkStatus(`Guardado ${time} — en OBS apagá/prendé el ojo de la fuente para verlo.`);
-      if (!fromAutosave) toast("config.js actualizado en la PC — en OBS apagá/prendé el ojo de la fuente");
+      if (!fromAutosave) toast("config.local.js actualizado en la PC — en OBS apagá/prendé el ojo de la fuente");
       return true;
     } catch {
-      setLinkStatus("No se pudo guardar automático (¿permiso pendiente?): tocalo de nuevo o usá Guardar en config.js.");
+      setLinkStatus("No se pudo guardar automático (¿permiso pendiente?): tocalo de nuevo o usá Guardar en config.local.js.");
       if (!fromAutosave) toast("No se pudo escribir el archivo (¿permiso denegado?)");
       return false;
     }
@@ -811,7 +856,7 @@
         await readLinkedIntoState();
         showLinkedUI();
         updatePreview();
-        toast("config.js vinculado — ya podés guardar directo en el archivo");
+        toast("config.local.js vinculado — ya podés guardar directo en el archivo");
       } catch {
         /* canceló el selector */
       }

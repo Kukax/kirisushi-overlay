@@ -119,7 +119,7 @@ primer refresh, el de Redis manda sobre el de la variable.
 
 ## Paso 7 — Overlay local y monitor
 
-- **OBS (archivos locales)**: en el `overlay/config.js` de la PC:
+- **OBS (archivos locales)**: en el `overlay/config.local.js` de la PC:
   `followAlerts: true` y
   `followEventsUrl: "https://TU-PROYECTO.vercel.app/api/follow-events"`.
   Apagar/prender el ojo de la fuente. (En el panel `configurar.html` estos

@@ -841,7 +841,7 @@
     if (pollFootEl) pollFootEl.textContent = resultText;
     st.closed = true;
     updatePollTimer();
-    if (!silent) paintFace("cheer");
+    if (!silent) paintFace(defaultFace);
     st.hideTimer = setTimeout(() => {
       if (pollCardEl) pollCardEl.hidden = true;
       if (pollState === st) pollState = null;
@@ -954,7 +954,7 @@
 
     let face = COMMANDS[word] || null;
     if (!face && word === "!face") {
-      const key = trimmed.split(/\s+/)[1];
+      const key = String(trimmed.split(/\s+/)[1] || "").toLowerCase();
       if (FACES.includes(key)) face = key;
     }
     if (!face) return;

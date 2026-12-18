@@ -1,6 +1,8 @@
 /* ============================================================
-   Ajustes del overlay
-   Editá este archivo y recargá la fuente del navegador en OBS.
+   Valores POR DEFECTO del overlay (este archivo se actualiza).
+   Tus ajustes personales van en config.local.js: se carga después
+   y pisa solo lo que tengas ahí. El panel escribe ese archivo.
+
    Cualquier opción se puede pisar por URL, por ejemplo:
    index.html?channel=su_canal&name=SOFI&bg=1&demo=1
    ============================================================ */
@@ -93,3 +95,7 @@ window.OVERLAY_CONFIG = {
   // Muestra el cartelito "vista previa" cuando el chat es de ejemplo.
   showPreviewTag: true,
 };
+
+// Copia inmutable de los valores por defecto: el panel la usa para
+// guardar en config.local.js solo lo que cambiaste.
+window.OVERLAY_DEFAULTS = JSON.parse(JSON.stringify(window.OVERLAY_CONFIG));

@@ -6,4 +6,5 @@ assets/piper/*.onnx.json
 assets/piper/samples/
 assets/piper/python-embed.zip
 assets/piper/get-pip.py
+assets/backup/
 __pycache__/

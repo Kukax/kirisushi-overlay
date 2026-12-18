@@ -31,7 +31,9 @@ overlay/
 ├─ vercel.json         ← cron diario de la suscripción EventSub
 ├─ overlay.css         ← estilos y colores
 ├─ overlay.js          ← chat de Twitch + cambio de caritas
-├─ config.js           ← canal, nombre y tamaño del marco
+├─ config.js           ← valores por defecto (se actualiza con el overlay)
+├─ config.local.js     ← TUS ajustes personales (nunca se pisa)
+├─ actualizar.bat      ← doble click: baja la última versión sin perder lo tuyo
 ├─ assets/
 │  ├─ avatar.png
 │  ├─ faces/*.png      ← cheer, smug, bored, nervous, wink, angry
@@ -52,13 +54,18 @@ overlay/index.html?bg=1&demo=1&tag=0
 
 ## Configurarlo
 
-Editá `overlay/config.js`:
+Editá `overlay/config.local.js` (tus ajustes personales), o usá el panel
+`configurar.html`, que escribe ahí. Ese archivo se carga **después** de
+`config.js` y pisa solo lo que tenga adentro; `config.js` son los valores por
+defecto que se actualizan con el overlay.
 
 ```js
-channel: "su_canal",   // sin @ y sin la URL
-name: "SU NOMBRE",
-camWidth: 690,         // mismo ancho que la cámara en OBS
-camHeight: 517,        // 4:3 ≈ 690x517 · 16:9 ≈ 690x388
+Object.assign((window.OVERLAY_CONFIG = window.OVERLAY_CONFIG || {}), {
+  channel: "su_canal",   // sin @ y sin la URL
+  name: "SU NOMBRE",
+  camWidth: 690,         // mismo ancho que la cámara en OBS
+  camHeight: 517,        // 4:3 ≈ 690x517 · 16:9 ≈ 690x388
+});
 ```
 
 Colores, fuentes, avatar y caritas se pueden cambiar sin tocar código,
@@ -67,6 +74,29 @@ con el panel visual en **`configurar.html`** o a mano: ver
 
 Si la cámara es 16:9, es más fácil dejar `camAspect: "16:9"` y olvidarse de la
 altura.
+
+## Actualizar el overlay (sin perder tus ajustes)
+
+Doble click a **`actualizar.bat`** en la PC del OBS. El script:
+
+1. Baja la última versión desde GitHub (`Kukax/kirisushi-overlay`).
+2. Reemplaza **solo el código**: HTML, CSS, JS, panel, docs y scripts.
+3. **Nunca toca** `config.local.js` (tus ajustes: canal, colores, voz, avatar
+   subido, caritas y sonido subidos desde el panel).
+4. **Conserva** `assets/piper` (Piper, su runtime, voces y muestras) y también
+   el avatar, las caritas y los sonidos que hayas reemplazado a mano en
+   `assets/`.
+5. Las opciones nuevas de `config.js` quedan disponibles solas; lo que hayas
+   personalizado sigue ganando.
+
+La primera vez que lo ejecutes, si tu `config.js` tenía ajustes personales
+(la forma anterior de configurar), los pasa solos a `config.local.js` y deja
+una copia de respaldo en `assets/backup/`. En OBS, después de actualizar,
+apagá y prendé el ojo de la fuente (o refrescala).
+
+No hace falta Git ni instalar nada: usa PowerShell (ya viene con Windows) e
+internet. Si preferís trabajar con Git, podés clonar el repo público, pero
+entonces acordate de conservar tu `config.local.js` en cada `git pull`.
 
 ## Ponerlo en OBS
 
@@ -87,15 +117,16 @@ El fondo del overlay es transparente: no hace falta chroma key.
 ## Versión sin webcam
 
 Para los streams a pantalla completa (sin cámara), usá `sin-cam.html` como
-fuente de navegador en vez de `index.html`. Todo lo demás es igual: mismo
-`config.js`, mismo chat y mismas caritas (`!cheer`, `!wink`, teclas 1-6...).
+fuente de navegador en vez de `index.html`. Todo lo demás es igual: misma
+configuración (`config.js` + `config.local.js`), mismo chat y mismas caritas
+(`!cheer`, `!wink`, teclas 1-6...).
 Simplemente no hay marco de cámara, así que el juego se ve entero por debajo.
 
 ![Vista previa del overlay sin webcam](preview-sin-cam.png)
 
 - El chat sigue abajo a la izquierda.
 - La personita con las caritas va suelta abajo a la derecha.
-- El nombre del canal (el de `name` en `config.js`) va en una pastillita
+- El nombre del canal (el de `name` en `config.local.js`) va en una pastillita
   arriba a la derecha, con el puntito de "en vivo".
 
 En OBS: orden de fuentes juego → overlay, y no agregues ninguna fuente de
@@ -110,10 +141,10 @@ de cámara, sin personita, sin nombre y sin decoraciones.
 ![Vista previa del overlay solo chat](preview-solo-chat.png)
 
 El chat es el mismo de las otras versiones (colores, badges, emotes) y lee el
-canal de tu `config.js`. Por defecto no hay carita, así que los comandos
+canal de tu `config.local.js`. Por defecto no hay carita, así que los comandos
 `!cheer` / `!wink` no cambian nada visible. Si querés probarlos (o usarlos),
 activá **"Mostrar la carita también en solo chat"** en el panel (o
-`chatMascot: true` en `config.js`, o `?mascot=1` en la URL): aparece la
+`chatMascot: true` en `config.local.js`, o `?mascot=1` en la URL): aparece la
 personita abajo a la derecha y los comandos y teclas funcionan igual que en
 las otras versiones. Esta versión no muestra alertas: para eso está
 `solo-alertas.html`, como fuente separada.
@@ -138,7 +169,8 @@ donde quieras en OBS (moverla, escalarla con la transformación de la fuente).
 - **No la combines en la misma escena con `index.html` o `sin-cam.html`**,
   porque esas ya traen las alertas integradas y se verían dos veces.
 - Mismas reglas que en las otras versiones: `alertMinBits`, `alertDuration`
-  y el sonido (`alertSound` / `alertSoundFile`) se configuran en `config.js`.
+  y el sonido (`alertSound` / `alertSoundFile`) se configuran en
+  `config.local.js`.
 
 ## Vista de la streamer (`monitor.html`)
 
@@ -152,7 +184,7 @@ El overlay del programa no le sirve para eso: queda detrás del juego.
 - El chat ocupa toda la ventana y **nunca se atenúa**, aunque nadie escriba.
 - Las alertas aparecen grandes arriba, **parpadeando** (pulso dorado), para
   que se noten sin mirar la pantalla directamente.
-- Lee el mismo canal de `config.js` y muestra los mismos destacados.
+- Lee el mismo canal de `config.local.js` y muestra los mismos destacados.
   Para probarla con mensajes de ejemplo: `monitor.html?demo=1`.
 - **Desde el celular**: el teléfono no puede abrir el archivo local de la
   PC. Serví la carpeta por la red local con `overlay/abrir-en-movil.bat`
@@ -217,7 +249,7 @@ mismo IRC que ya usa el chat, así que no hace falta token ni cuenta nueva:
   cambia a la carita de la alerta y vuelve solo a los 12 s.
 - Un cheer de bits por debajo del mínimo igual se resalta en dorado en el
   chat, pero no dispara tarjeta.
-- `alertSound: true` en `config.js` agrega un sonidito (WebAudio). En OBS a
+- `alertSound: true` en `config.local.js` agrega un sonidito (WebAudio). En OBS a
   veces el navegador lo bloquea; si no suena, no pasa nada más.
 - Para usar un sonido propio, dejá el archivo en `overlay/assets/sounds/`
   (ej. `alerta.mp3`) y poné `alertSoundFile: "assets/sounds/alerta.mp3"`.
@@ -231,7 +263,7 @@ Para ver una sin esperar un evento real (útil para ubicar la tarjeta de
 `solo-alertas.html` en OBS), agregá `?alertatest=sub` (o `resub`, `gift`,
 `raid`, `bits`) a la URL de la fuente. Dispara una sola vez al cargar.
 
-En `config.js`: `alertMinBits` (100 por defecto; `0` apaga las alertas de
+En `config.local.js`: `alertMinBits` (100 por defecto; `0` apaga las alertas de
 bits), `alertDuration`, `alertSound`.
 
 ## Chat inteligente
@@ -255,7 +287,7 @@ bits), `alertDuration`, `alertSound`.
 
 ## Voz del chat (Piper local, gratis)
 
-Con `ttsEnabled: true` en `config.js` (o el toggle del panel), la fuente de
+Con `ttsEnabled: true` en `config.local.js` (o el toggle del panel), la fuente de
 OBS **lee el chat en voz alta** con Piper corriendo en la CPU de la misma
 PC: lanzá `iniciar-piper.bat` y dejalo abierto durante el stream. Piper
 necesita Python 3.12: si la PC ya lo tiene, el `.bat` crea un venv; si no,
@@ -273,7 +305,7 @@ Seguridad: delay de ~3,5 s cancelable si un mod borra el mensaje
 (`CLEARMSG`/`CLEARCHAT`), cola acotada, tope de caracteres, sin comandos
 ni links ni emotes, y comando de staff `!ttsstop` / `!ttsstart` para
 frenar/reactivar al instante. La URL del servidor es `ttsUrl` en
-`config.js` (por defecto `http://127.0.0.1:5000/tts`, solo esa PC).
+`config.local.js` (por defecto `http://127.0.0.1:5000/tts`, solo esa PC).
 
 ## Opciones por URL
 
@@ -295,7 +327,7 @@ frenar/reactivar al instante. La URL del servidor es `ttsUrl` en
 | `alertdur` | `?alertdur=8000` | Duración de cada alerta en ms |
 | `alertsound` | `?alertsound=1` | Sonidito en las alertas |
 | `alertatest` | `?alertatest=sub` | Dispara una alerta de ejemplo al cargar (`sub`, `resub`, `gift`, `raid`, `bits`) |
-| `avatar` / `faces` | `?avatar=assets/x.png&faces=assets/caras` | Pisan las rutas de `config.js` para probar imágenes |
+| `avatar` / `faces` | `?avatar=assets/x.png&faces=assets/caras` | Pisan las rutas configuradas para probar imágenes |
 | `chatpos` | `?chatpos=tr` | Esquina del chat (`bl`, `br`, `tl`, `tr`) |
 | `chatw` / `chath` / `chatfont` / `chatop` | `?chatw=520&chatop=60` | Ancho, alto máx., fuente y opacidad del fondo del chat |
 
