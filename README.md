@@ -94,6 +94,10 @@ La primera vez que lo ejecutes, si tu `config.js` tenía ajustes personales
 una copia de respaldo en `assets/backup/`. En OBS, después de actualizar,
 apagá y prendé el ojo de la fuente (o refrescala).
 
+El panel `configurar.html` muestra la versión instalada y la compara con
+GitHub: si hay una versión nueva, avisa con «ejecutá actualizar.bat» (también
+hay un botón **Buscar actualización**).
+
 No hace falta Git ni instalar nada: usa PowerShell (ya viene con Windows) e
 internet. Si preferís trabajar con Git, podés clonar el repo público, pero
 entonces acordate de conservar tu `config.local.js` en cada `git pull`.
@@ -241,6 +245,7 @@ mismo IRC que ya usa el chat, así que no hace falta token ni cuenta nueva:
 | Sub regalado | quién regaló y a quién | `wink` |
 | Bits (cheer) desde `alertMinBits` | monto + nombre + mensaje | `smug` |
 | Raid | "¡raid!" + nombre + espectadores | `cheer` |
+| Anuncio de mod (`/announce`) | "anuncio" + quién lo publicó + mensaje (color del anuncio) | `wink` |
 
 ![Vista previa de una alerta de bits y los destacados del chat](preview-alertas.png)
 
@@ -261,7 +266,9 @@ mismo IRC que ya usa el chat, así que no hace falta token ni cuenta nueva:
 
 Para ver una sin esperar un evento real (útil para ubicar la tarjeta de
 `solo-alertas.html` en OBS), agregá `?alertatest=sub` (o `resub`, `gift`,
-`raid`, `bits`) a la URL de la fuente. Dispara una sola vez al cargar.
+`raid`, `bits`, `follow`, `announce`, `redes`) a la URL de la fuente. Dispara
+una sola vez al cargar. En el panel también podés elegir el tipo de alerta
+en el selector al lado de **Probar alerta**.
 
 En `config.local.js`: `alertMinBits` (100 por defecto; `0` apaga las alertas de
 bits), `alertDuration`, `alertSound`.
@@ -283,7 +290,17 @@ bits), `alertDuration`, `alertSound`.
   - dorado + chapita `100 bits` → mensajes con bits;
   - borde verde menta → mods y la propia streamer;
   - borde lavanda → subs/fundadores/VIP;
-  - chapita `nuevo` → primer mensaje de alguien en el canal.
+  - chapita `nuevo` → primer mensaje de alguien en el canal;
+  - dorado suave → mensajes que mencionan al canal (`@canal` o el nombre) o
+    contienen alguna palabra de `highlightWords`. Se puede apagar con
+    `highlightMentions: false`.
+- **Comando `!redes`**: un mod (o cualquiera si ponés `socialModOnly: false`)
+  escribe `!redes` en el chat y aparece una tarjeta temporal con el título
+  (`socialTitle`) y las líneas (`socialLines`, una por línea) configuradas en
+  el panel, durante `socialDuration` ms. El comando se puede cambiar con
+  `socialCommand` y apagar con `socialEnabled: false`.
+- **Anuncios**: los `/announce` de mods de Twitch llegan como alerta destacada
+  con el color que eligió el mod.
 
 ## Voz del chat (Piper local, gratis)
 
@@ -298,14 +315,23 @@ El público lo escucha en el stream y ella si pone **Monitorear y salida**
 en la fuente; el monitor no habla nunca (un solo emisor, sin duplicados).
 
 Para comparar voces: ejecutá `probar-voces.bat` (genera una muestra por voz
-en `assets/piper/samples/`) y abrí `probar-voces.html`. La voz elegida se
-usa con `iniciar-piper.bat --voice NOMBRE`.
+en `assets/piper/samples/`) y abrí `probar-voces.html`. En el panel
+`configurar.html` podés escribir la voz elegida en **Voz de Piper**
+(`ttsVoice` en `config.local.js`; vacío usa `es_ES-davefx-medium`): guardá en
+`config.local.js` y reiniciá `iniciar-piper.bat` para que la tome. El panel
+también muestra el estado de Piper y la voz que tiene cargada (`GET /health`).
+Si preferís pasarla a mano, `iniciar-piper.bat --voice NOMBRE` pisa la config.
 
-Seguridad: delay de ~3,5 s cancelable si un mod borra el mensaje
+Seguridad y control: delay de ~3,5 s cancelable si un mod borra el mensaje
 (`CLEARMSG`/`CLEARCHAT`), cola acotada, tope de caracteres, sin comandos
-ni links ni emotes, y comando de staff `!ttsstop` / `!ttsstart` para
-frenar/reactivar al instante. La URL del servidor es `ttsUrl` en
-`config.local.js` (por defecto `http://127.0.0.1:5000/tts`, solo esa PC).
+ni links ni emotes. En el panel podés cargar usuarios que no se leen
+(`ttsBlockedUsers`) y palabras que bloquean el mensaje (`ttsBlockedWords`),
+además de activar subtítulos en pantalla (`ttsSubtitles`).
+Comandos de staff: `!ttsstop` / `!ttsstart` para frenar/reactivar al instante
+y `!ttsskip` para saltar lo que se está leyendo. Cualquiera puede pedir que
+no lo lean con `!tts off` y volver con `!tts on` (se recuerda en ese navegador).
+La URL del servidor es `ttsUrl` en `config.local.js` (por defecto
+`http://127.0.0.1:5000/tts`, solo esa PC).
 
 ## Opciones por URL
 
@@ -326,7 +352,7 @@ frenar/reactivar al instante. La URL del servidor es `ttsUrl` en
 | `alertbits` | `?alertbits=500` | Bits mínimos para alertar (0 = sin alertas de bits) |
 | `alertdur` | `?alertdur=8000` | Duración de cada alerta en ms |
 | `alertsound` | `?alertsound=1` | Sonidito en las alertas |
-| `alertatest` | `?alertatest=sub` | Dispara una alerta de ejemplo al cargar (`sub`, `resub`, `gift`, `raid`, `bits`) |
+| `alertatest` | `?alertatest=sub` | Dispara una alerta de ejemplo al cargar (`sub`, `resub`, `gift`, `raid`, `bits`, `follow`, `announce`, `redes`) |
 | `avatar` / `faces` | `?avatar=assets/x.png&faces=assets/caras` | Pisan las rutas configuradas para probar imágenes |
 | `chatpos` | `?chatpos=tr` | Esquina del chat (`bl`, `br`, `tl`, `tr`) |
 | `chatw` / `chath` / `chatfont` / `chatop` | `?chatw=520&chatop=60` | Ancho, alto máx., fuente y opacidad del fondo del chat |

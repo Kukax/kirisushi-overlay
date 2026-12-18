@@ -17,6 +17,10 @@
       <div>
         <h1>Configurar overlay ♡</h1>
         <p>Lo que edites acá se aplica a todas las versiones (stream y monitor).</p>
+        <p class="version-line">
+          <span class="version-badge" id="version-badge">v—</span>
+          <span class="update-status" id="update-status"></span>
+        </p>
       </div>
       <div class="toolbar">
         <button type="button" id="btn-link-file" class="btn" hidden>Vincular config.local.js de esta PC…</button>
@@ -27,6 +31,7 @@
         <button type="button" id="btn-download-json" class="btn">Exportar JSON</button>
         <label class="btn file-btn" for="import-file">Importar JSON</label>
         <input type="file" id="import-file" accept=".json,application/json" hidden />
+        <button type="button" id="btn-check-update" class="btn">Buscar actualización</button>
       </div>
     </header>
 
@@ -202,11 +207,42 @@
             <span><input type="checkbox" id="f-ttsusername" style="width: auto; margin-right: 8px" /> Leer el nombre de usuario antes del mensaje</span>
           </label>
           <label class="field">
-            <span>URL del servidor Piper (en la PC del OBS)</span>
-            <input type="text" data-bind="ttsUrl" placeholder="http://127.0.0.1:5000/tts" />
+            <span><input type="checkbox" id="f-ttssubtitles" style="width: auto; margin-right: 8px" /> Mostrar subtítulos de lo que lee la voz</span>
           </label>
-          <button type="button" class="btn small" id="btn-tts-test">▶ Probar la voz</button>
-          <p class="hint">La voz la genera Piper en la CPU de la PC del OBS: tiene que estar iniciado con <code>iniciar-piper.bat</code> mientras streamea (descarga la voz sola la primera vez). Suena en la fuente de OBS — lo escucha el público y ella monitoreando la fuente. El monitor no habla. Un mod puede frenarlo con <code>!ttsstop</code> y reactivarlo con <code>!ttsstart</code>.</p>
+          <div class="row two">
+            <label class="field">
+              <span>Voz de Piper</span>
+              <input type="text" data-bind="ttsVoice" list="piper-voices" placeholder="es_ES-davefx-medium (vacío = esa)" />
+              <datalist id="piper-voices">
+                <option value="es_ES-davefx-medium"></option>
+                <option value="es_ES-sharvard-medium"></option>
+                <option value="es_MX-ald-medium"></option>
+                <option value="es_ES-carlfm-x_low"></option>
+                <option value="es_ES-davefx-x_low"></option>
+                <option value="es_MX-claude-high"></option>
+              </datalist>
+            </label>
+            <label class="field">
+              <span>URL del servidor Piper (en la PC del OBS)</span>
+              <input type="text" data-bind="ttsUrl" placeholder="http://127.0.0.1:5000/tts" />
+            </label>
+          </div>
+          <div class="row two">
+            <label class="field">
+              <span>Usuarios que no se leen (uno por línea)</span>
+              <textarea id="f-ttsblockedusers" rows="2" placeholder="nightbot"></textarea>
+            </label>
+            <label class="field">
+              <span>Palabras que bloquean el mensaje (una por línea)</span>
+              <textarea id="f-ttsblockedwords" rows="2" placeholder="spoiler"></textarea>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn small" id="btn-tts-test">▶ Probar la voz</button>
+            <button type="button" class="btn small ghost" id="btn-piper-check">Comprobar estado de Piper</button>
+          </div>
+          <p class="hint" id="piper-status"></p>
+          <p class="hint">La voz la genera Piper en la CPU de la PC del OBS: tiene que estar iniciado con <code>iniciar-piper.bat</code> mientras streamea (descarga la voz sola la primera vez). Si cambiás la voz acá, guardá en <code>config.local.js</code> y reiniciá <code>iniciar-piper.bat</code> para que la tome (el servidor lee <code>ttsVoice</code> de la config). Suena en la fuente de OBS — lo escucha el público y ella monitoreando la fuente. El monitor no habla. Un mod puede frenarlo con <code>!ttsstop</code>, reactivarlo con <code>!ttsstart</code> y saltar lo que está leyendo con <code>!ttsskip</code>; cualquiera puede pedir que no lo lean con <code>!tts off</code> y volver con <code>!tts on</code>.</p>
           <label class="field" style="margin-top: 14px">
             <span><input type="checkbox" id="f-followalerts" style="width: auto; margin-right: 8px" /> Alertas de follows (EventSub)</span>
           </label>
@@ -216,6 +252,38 @@
           </label>
           <p class="hint">Los follows llegan desde Twitch vía webhook (ver EVENTSUB-SETUP.md). Si el overlay es archivo local, poné acá la URL completa de Vercel.</p>
           <p class="hint">En OBS, para que además lo escuche la streamer: Propiedades de audio avanzadas → Monitorear y salida en la fuente del navegador. Ojo: si el monitor suena en la misma PC, puede duplicarse con el de OBS — ahí bajá o apagá el del monitor con <code>?alertsound=0</code> en su URL.</p>
+        </section>
+
+        <section class="card">
+          <h2>Menciones, anuncios y !redes</h2>
+          <label class="hint" style="display: block"><input type="checkbox" id="f-highlightmentions" style="width: auto; margin-right: 8px" /> Destacar mensajes que mencionen al canal</label>
+          <label class="field">
+            <span>Palabras clave a destacar (una por línea)</span>
+            <textarea id="f-highlightwords" rows="2" placeholder="buenas&#10;hola"></textarea>
+          </label>
+          <p class="hint">Los anuncios que un mod publica con <code>/announce</code> en Twitch aparecen como tarjeta destacada.</p>
+          <h3>Comando !redes</h3>
+          <label class="field">
+            <span>Título de la tarjeta</span>
+            <input type="text" data-bind="socialTitle" placeholder="redes de Kirisushi25" />
+          </label>
+          <label class="field">
+            <span>Líneas (una por línea: redes, horario, etc.)</span>
+            <textarea id="f-sociallines" rows="3" placeholder="twitch.tv/Kirisushi25&#10;instagram.com/...&#10;Lun/Mié/Vie 21 h"></textarea>
+          </label>
+          <div class="row two">
+            <label class="field">
+              <span>Comando</span>
+              <input type="text" data-bind="socialCommand" placeholder="!redes" />
+            </label>
+            <label class="field">
+              <span>Duración en pantalla (s)</span>
+              <input type="number" min="2" max="60" step="1" data-bind="socialDuration" data-type="number" data-scale="1000" />
+            </label>
+          </div>
+          <label class="hint" style="display: block"><input type="checkbox" id="f-socialmodonly" style="width: auto; margin-right: 8px" /> Solo mods/streamer pueden dispararlo</label>
+          <label class="hint" style="display: block"><input type="checkbox" id="f-socialenabled" style="width: auto; margin-right: 8px" /> Activar el comando</label>
+          <p class="hint">Cuando alguien escribe <code>!redes</code> en el chat, la tarjeta aparece unos segundos con el título y las líneas de arriba. También podés probarla con el selector «Probar alerta» de la vista previa.</p>
         </section>
 
         <section class="card">
@@ -311,6 +379,16 @@
             <button type="button" class="chip pv-tab" data-file="monitor.html">Monitor</button>
           </div>
           <div class="btn-row">
+            <select id="preview-alert-kind" class="mini-select" title="Qué alerta mostrar en la vista previa">
+              <option value="sub">Sub</option>
+              <option value="resub">Resub</option>
+              <option value="gift">Sub regalado</option>
+              <option value="raid">Raid</option>
+              <option value="bits">Bits</option>
+              <option value="follow">Follow</option>
+              <option value="announce">Anuncio</option>
+              <option value="redes">!redes</option>
+            </select>
             <button type="button" class="btn small" id="btn-preview-alert">Probar alerta</button>
             <button type="button" class="btn small ghost" id="btn-preview-reload">Recargar vista</button>
           </div>
@@ -322,6 +400,7 @@
 
     <div class="toast" id="toast" role="status"></div>
 
+    <script src="version.js"></script>
     <script src="config.js"></script>
     <script src="config.local.js"></script>
     <script src="configurar.js" defer></script>

@@ -68,10 +68,32 @@
     ttsReadUsername: false,
     alertDuration: 6000,
     facesDir: "",
+    ttsVoice: "",
+    ttsSubtitles: false,
+    ttsBlockedUsers: [],
+    ttsBlockedWords: [],
+    highlightMentions: true,
+    highlightWords: [],
+    socialEnabled: true,
+    socialCommand: "!redes",
+    socialTitle: "redes",
+    socialLines: [],
+    socialDuration: 8000,
+    socialModOnly: true,
   };
 
   const $ = (id) => document.getElementById(id);
   const clone = (obj) => JSON.parse(JSON.stringify(obj || {}));
+  const toLines = (value) => {
+    if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
+    if (typeof value === "string") {
+      return value
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+    return [];
+  };
 
   function mergeInto(target, src) {
     if (!src || typeof src !== "object") return target;
@@ -141,6 +163,75 @@
     toastTimer = setTimeout(() => el.classList.remove("is-show"), 2800);
   }
 
+  /* ---------------- Versión / actualización disponible ---------------- */
+  const APP_VERSION = String(window.OVERLAY_VERSION || "0.0.0");
+  const VERSION_URL = "https://raw.githubusercontent.com/Kukax/kirisushi-overlay/main/version.js";
+
+  function parseVersion(text) {
+    const match = /OVERLAY_VERSION\s*=\s*["']([^"']+)["']/.exec(String(text || ""));
+    return match ? match[1].trim() : "";
+  }
+
+  function compareVersions(a, b) {
+    const pa = String(a || "")
+      .replace(/^v/i, "")
+      .split(/[.\-+]/)
+      .map((n) => Number.parseInt(n, 10) || 0);
+    const pb = String(b || "")
+      .replace(/^v/i, "")
+      .split(/[.\-+]/)
+      .map((n) => Number.parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  let updateChecking = false;
+  async function checkForUpdate(manual) {
+    if (updateChecking) return;
+    updateChecking = true;
+    const status = $("update-status");
+    const btn = $("btn-check-update");
+    if (manual && status) {
+      status.className = "update-status";
+      status.textContent = "Buscando actualización…";
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const remote = parseVersion(await res.text());
+      if (!remote) throw new Error("versión remota inválida");
+      if (compareVersions(remote, APP_VERSION) > 0) {
+        if (status) {
+          status.className = "update-status is-new";
+          status.textContent = `Hay versión nueva v${remote} (tenés v${APP_VERSION}) — ejecutá actualizar.bat`;
+        }
+        if (manual) toast(`Nueva versión disponible: v${remote}`);
+      } else {
+        if (status) {
+          status.className = "update-status is-ok";
+          status.textContent = `Estás al día (v${APP_VERSION})`;
+        }
+        if (manual) toast("Ya tenés la última versión");
+      }
+    } catch {
+      if (status) {
+        status.className = "update-status";
+        status.textContent = manual
+          ? "No se pudo comprobar (¿sin internet?)"
+          : "No se pudo comprobar si hay actualización";
+      }
+      if (manual) toast("No se pudo comprobar la actualización");
+    } finally {
+      updateChecking = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function encodeConfig(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = "";
@@ -154,15 +245,17 @@
   let currentFile = "index.html";
   let testOnce = false;
   let previewTimer = 0;
+  let previewAlertKind = "sub";
 
   function previewUrl(file, test) {
+    const kind = previewAlertKind || "sub";
     let extra =
       file === "solo-alertas.html"
-        ? "alertatest=sub&alertdur=20000"
+        ? `alertatest=${kind}&alertdur=20000`
         : file === "monitor.html"
-          ? "demo=1&alertatest=sub&alertdur=20000"
+          ? `demo=1&alertatest=${kind}&alertdur=20000`
           : "demo=1&bg=1&tag=0";
-    if (test && !extra.includes("alertatest")) extra += "&alertatest=sub&alertdur=20000";
+    if (test && !extra.includes("alertatest")) extra += `&alertatest=${kind}&alertdur=20000`;
     // &pv= fuerza recarga del iframe en cada edición (el hash solo a veces no recarga)
     return `${file}?${extra}&pv=${Date.now()}#cfg=${encodeConfig(state)}`;
   }
@@ -191,6 +284,14 @@
     testOnce = true;
     updatePreview();
   });
+  const previewAlertSelect = $("preview-alert-kind");
+  if (previewAlertSelect) {
+    previewAlertKind = previewAlertSelect.value || "sub";
+    previewAlertSelect.addEventListener("change", () => {
+      previewAlertKind = previewAlertSelect.value || "sub";
+      if (currentFile === "solo-alertas.html" || currentFile === "monitor.html") updatePreview();
+    });
+  }
 
   /* ---------------- Campos enlazados ---------------- */
   function fieldValue(el) {
@@ -236,6 +337,22 @@
     if (boostToggle) boostToggle.checked = state.emoteBoost !== false;
     const mascotToggle = $("f-chatmascot");
     if (mascotToggle) mascotToggle.checked = state.chatMascot === true;
+    const ttsSubToggle = $("f-ttssubtitles");
+    if (ttsSubToggle) ttsSubToggle.checked = state.ttsSubtitles === true;
+    const ttsBlockedUsersEl = $("f-ttsblockedusers");
+    if (ttsBlockedUsersEl) ttsBlockedUsersEl.value = toLines(state.ttsBlockedUsers).join("\n");
+    const ttsBlockedWordsEl = $("f-ttsblockedwords");
+    if (ttsBlockedWordsEl) ttsBlockedWordsEl.value = toLines(state.ttsBlockedWords).join("\n");
+    const highlightMentionsToggle = $("f-highlightmentions");
+    if (highlightMentionsToggle) highlightMentionsToggle.checked = state.highlightMentions !== false;
+    const highlightWordsEl = $("f-highlightwords");
+    if (highlightWordsEl) highlightWordsEl.value = toLines(state.highlightWords).join("\n");
+    const socialLinesEl = $("f-sociallines");
+    if (socialLinesEl) socialLinesEl.value = toLines(state.socialLines).join("\n");
+    const socialModToggle = $("f-socialmodonly");
+    if (socialModToggle) socialModToggle.checked = state.socialModOnly !== false;
+    const socialEnabledToggle = $("f-socialenabled");
+    if (socialEnabledToggle) socialEnabledToggle.checked = state.socialEnabled !== false;
     syncHexLabels();
   }
 
@@ -419,10 +536,70 @@
     state.ttsReadUsername = event.target.checked;
     schedulePreview();
   });
+  $("f-ttssubtitles").addEventListener("change", (event) => {
+    state.ttsSubtitles = event.target.checked;
+    schedulePreview();
+  });
+  for (const [id, key] of [
+    ["f-ttsblockedusers", "ttsBlockedUsers"],
+    ["f-ttsblockedwords", "ttsBlockedWords"],
+    ["f-highlightwords", "highlightWords"],
+    ["f-sociallines", "socialLines"],
+  ]) {
+    $(id).addEventListener("input", (event) => {
+      state[key] = toLines(event.target.value);
+      schedulePreview();
+    });
+  }
+  for (const [id, key] of [
+    ["f-highlightmentions", "highlightMentions"],
+    ["f-socialmodonly", "socialModOnly"],
+    ["f-socialenabled", "socialEnabled"],
+  ]) {
+    $(id).addEventListener("change", (event) => {
+      state[key] = event.target.checked;
+      schedulePreview();
+    });
+  }
   $("f-ttsvolume").addEventListener("input", (event) => {
     state.ttsVolume = Number(event.target.value) / 100;
     $("ttsvolume-out").textContent = `${event.target.value}%`;
   });
+  function ttsHealthUrl() {
+    try {
+      const url = new URL(state.ttsUrl || "http://127.0.0.1:5000/tts");
+      if (/\/tts\/?$/.test(url.pathname)) {
+        url.pathname = url.pathname.replace(/\/tts\/?$/, "/health");
+      } else if (!url.pathname || url.pathname === "/") {
+        url.pathname = "/health";
+      }
+      return url.toString();
+    } catch {
+      return "http://127.0.0.1:5000/health";
+    }
+  }
+
+  async function checkPiperStatus(manual) {
+    const statusEl = $("piper-status");
+    if (!statusEl) return;
+    statusEl.textContent = "Comprobando Piper…";
+    try {
+      const res = await fetch(ttsHealthUrl(), { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const voice = data.voice || "?";
+      const wanted = String(state.ttsVoice || "").trim();
+      let text = `Piper conectado · voz activa: ${voice}`;
+      if (wanted && wanted !== voice) {
+        text += ` · elegiste ${wanted}: guardá y reiniciá iniciar-piper.bat para aplicarla`;
+      }
+      statusEl.textContent = text;
+    } catch {
+      statusEl.textContent = "Piper no responde en la PC (¿está abierto iniciar-piper.bat?)";
+      if (manual) toast("No se pudo conectar con Piper");
+    }
+  }
+
   $("btn-tts-test").addEventListener("click", async () => {
     try {
       const res = await fetch(state.ttsUrl || "http://127.0.0.1:5000/tts", {
@@ -434,10 +611,12 @@
       const audio = new Audio(URL.createObjectURL(await res.blob()));
       audio.volume = Number(state.ttsVolume ?? 1) || 0;
       await audio.play();
+      checkPiperStatus(false);
     } catch {
       toast("No responde Piper en la PC (¿iniciado con iniciar-piper.bat?)");
     }
   });
+  $("btn-piper-check").addEventListener("click", () => checkPiperStatus(true));
 
   $("f-followalerts").addEventListener("change", (event) => {
     state.followAlerts = event.target.checked;
@@ -891,4 +1070,9 @@
   renderSound();
   updateSavedNote();
   updatePreview();
+  const versionBadge = $("version-badge");
+  if (versionBadge) versionBadge.textContent = `v${APP_VERSION}`;
+  $("btn-check-update").addEventListener("click", () => checkForUpdate(true));
+  checkForUpdate(false);
+  setTimeout(() => checkPiperStatus(false), 300);
 })();

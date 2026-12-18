@@ -11,6 +11,10 @@ Uso:
     python piper-server.py [--voice es_ES-davefx-medium] [--model RUTA]
                            [--host 127.0.0.1] [--port 5000]
 
+Si no se pasa --voice, lee ttsVoice de config.local.js (o, si está vacío,
+de config.js) y, si tampoco hay, usa es_ES-davefx-medium. Así la voz que
+elegís en el panel configurar.html se aplica al reiniciar iniciar-piper.bat.
+
 Si el modelo no está, se descarga solo desde HuggingFace (rhasspy/piper-voices)
 a assets/piper/. Voces en español: es_ES-davefx-medium (default),
 es_ES-sharvard-medium, es_MX-ald-medium, es_ES-carlfm-x_low, etc.
@@ -39,6 +43,23 @@ def default_model_path(voice_name):
     folder = os.path.join(BASE_DIR, "assets", "piper")
     os.makedirs(folder, exist_ok=True)
     return os.path.join(folder, f"{voice_name}.onnx")
+
+
+def read_config_voice():
+    """Lee ttsVoice de config.local.js y, si no está, de config.js.
+    No ejecuta JavaScript: solo busca la propiedad en el texto."""
+    for name in ("config.local.js", "config.js"):
+        path = os.path.join(BASE_DIR, name)
+        try:
+            with open(path, "r", encoding="utf-8-sig") as handle:
+                text = handle.read()
+        except OSError:
+            continue
+        for match in re.finditer(r'\bttsVoice\s*:\s*["\']([^"\']+)["\']', text):
+            value = match.group(1).strip()
+            if value:
+                return value
+    return ""
 
 
 def ensure_model(model_path, voice_name):
@@ -174,14 +195,19 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description="Servidor local de Piper TTS para el overlay")
-    parser.add_argument("--voice", default=DEFAULT_VOICE, help=f"voz a usar (default: {DEFAULT_VOICE})")
+    parser.add_argument(
+        "--voice",
+        default=None,
+        help="voz a usar (si se omite, lee ttsVoice de config.local.js / config.js)",
+    )
     parser.add_argument("--model", default=None, help="ruta a un .onnx (saltea la descarga)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=5000)
     args = parser.parse_args()
 
-    model_path = args.model or default_model_path(args.voice)
-    ensure_model(model_path, args.voice)
+    voice = args.voice or read_config_voice() or DEFAULT_VOICE
+    model_path = args.model or default_model_path(voice)
+    ensure_model(model_path, voice)
 
     try:
         engine = PiperEngine(model_path)
@@ -192,9 +218,9 @@ def main():
         )
 
     Handler.engine = engine
-    Handler.voice_name = args.voice
+    Handler.voice_name = voice
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"Piper TTS listo en http://{args.host}:{args.port}/tts (voz: {args.voice})", flush=True)
+    print(f"Piper TTS listo en http://{args.host}:{args.port}/tts (voz: {voice})", flush=True)
     print("Dejá esta ventana abierta mientras streamea. Ctrl+C para detener.", flush=True)
     try:
         server.serve_forever()

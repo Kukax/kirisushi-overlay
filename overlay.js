@@ -54,6 +54,16 @@
     const value = params.get(key);
     return value === null || value === "" ? fallback : value;
   };
+  const toList = (value) => {
+    if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
+    if (typeof value === "string") {
+      return value
+        .split(/[\n,]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+    return [];
+  };
 
   const FACES = ["cheer", "smug", "bored", "nervous", "wink", "angry"];
 
@@ -83,6 +93,26 @@
   const forceDemo = opt("demo", CFG.demo ? "1" : "0") !== "0";
   const showBg = opt("bg", "0") !== "0";
   const demo = forceDemo || !channel;
+  const ttsSubtitlesOn = CFG.ttsSubtitles === true;
+  const ttsBlockedUsers = new Set(
+    toList(CFG.ttsBlockedUsers).map((value) => value.toLowerCase().replace(/^@/, "")),
+  );
+  const ttsBlockedWords = toList(CFG.ttsBlockedWords).map((value) => value.toLowerCase());
+  const highlightMentionsOn = CFG.highlightMentions !== false;
+  const highlightWords = toList(CFG.highlightWords).map((value) => value.toLowerCase());
+  const mentionTargets = highlightMentionsOn
+    ? [...new Set([channel, String(displayName || "").trim().toLowerCase()].filter((v) => v && v !== "tu nombre"))]
+    : [];
+  const socialEnabled = CFG.socialEnabled !== false;
+  const socialCommand =
+    String(CFG.socialCommand || "!redes")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)[0] || "!redes";
+  const socialTitle = String(CFG.socialTitle || "redes").trim() || "redes";
+  const socialLines = toList(CFG.socialLines);
+  const socialDuration = Math.max(2000, Number(CFG.socialDuration ?? 8000) || 8000);
+  const socialModOnly = CFG.socialModOnly !== false;
   const COMMANDS = {
     "!cheer": "cheer",
     "!smug": "smug",
@@ -120,6 +150,9 @@
   const pollOptionsEl = $("poll-options");
   const pollFootEl = $("poll-foot");
   const pollTimerEl = $("poll-timer");
+  const socialCardEl = $("social-card");
+  const socialTitleEl = $("social-title");
+  const socialLinesEl = $("social-lines");
   const monitorStatusEl = $("monitor-status");
   const monitorFollowsEl = $("monitor-follows-status");
   const eventLogListEl = $("event-log-list");
@@ -529,11 +562,29 @@
 
   loadThirdPartyEmotes();
 
+  function matchesWord(text, word) {
+    if (!word) return false;
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    try {
+      return new RegExp(`(?:^|[^\\p{L}\\p{N}_])@?${escaped}(?:$|[^\\p{L}\\p{N}_])`, "iu").test(text);
+    } catch {
+      return text.includes(word);
+    }
+  }
+
   function addMessage({ name, text, color, badges, emotes, id, bits, firstMsg }) {
     if (!messagesEl) return; // versión solo alertas: no hay panel de chat
     const msg = document.createElement("div");
     msg.className = "msg";
     if (id) msg.dataset.msgId = id;
+
+    const lowerText = String(text || "").toLowerCase();
+    if (
+      highlightWords.some((word) => matchesWord(lowerText, word)) ||
+      mentionTargets.some((word) => matchesWord(lowerText, word))
+    ) {
+      msg.classList.add("is-highlight");
+    }
 
     const badgeNames = (badges || "").split(",").map((part) => part.split("/")[0]);
     const bitsAmount = Math.max(0, Math.trunc(Number(bits)) || 0);
@@ -628,6 +679,50 @@
   const ttsReady = [];
   let ttsSpeaking = false;
   let ttsAudio = null;
+  let ttsCurrentSkip = null;
+  let ttsCurrentId = null;
+  let ttsCaptionEl = null;
+  let ttsCaptionTimer = 0;
+  const TTS_OPTOUT_KEY = "overlay-tts-optout-v1";
+  let ttsOptOut = new Set();
+  try {
+    const rawOptOut = JSON.parse(localStorage.getItem(TTS_OPTOUT_KEY) || "[]");
+    if (Array.isArray(rawOptOut)) ttsOptOut = new Set(rawOptOut.map((value) => String(value).toLowerCase()));
+  } catch {
+    /* ignorar */
+  }
+  function saveTtsOptOut() {
+    try {
+      localStorage.setItem(TTS_OPTOUT_KEY, JSON.stringify([...ttsOptOut]));
+    } catch {
+      /* ignorar */
+    }
+  }
+
+  function ensureTtsCaption() {
+    if (ttsCaptionEl) return ttsCaptionEl;
+    const host = $("stage") || document.body;
+    const el = document.createElement("div");
+    el.id = "tts-caption";
+    el.className = "tts-caption";
+    el.setAttribute("aria-live", "polite");
+    host.appendChild(el);
+    ttsCaptionEl = el;
+    return el;
+  }
+
+  function showTtsCaption(text) {
+    if (!ttsSubtitlesOn || document.body.classList.contains("layout-monitor")) return;
+    const el = ensureTtsCaption();
+    el.textContent = text;
+    el.classList.add("is-show");
+    clearTimeout(ttsCaptionTimer);
+    ttsCaptionTimer = setTimeout(() => el.classList.remove("is-show"), Math.max(3000, text.length * 90));
+  }
+
+  function hideTtsCaption() {
+    if (ttsCaptionEl) ttsCaptionEl.classList.remove("is-show");
+  }
 
   function sanitizeSpeech(text) {
     let clean = String(text || "");
@@ -692,9 +787,10 @@
   function enqueueSpeech({ name, text, badges, bits, id }) {
     if (!ttsEnabled || ttsMuted || !messagesEl) return;
     if (document.body.classList.contains("layout-monitor")) return;
+    if (/^\s*![\p{L}\p{N}_]/u.test(String(text || ""))) return;
 
     const lowerName = String(name || "").toLowerCase();
-    if (TTS_BOTS.has(lowerName)) return;
+    if (TTS_BOTS.has(lowerName) || ttsBlockedUsers.has(lowerName) || ttsOptOut.has(lowerName)) return;
 
     const badgeList = (badges || "").split(",").map((part) => part.split("/")[0]);
     if (badgeList.includes("broadcaster")) return;
@@ -702,6 +798,9 @@
       badgeList.includes("moderator") || badgeList.includes("artist") || badgeList.includes("broadcaster");
     const amount = Math.max(0, Math.trunc(Number(bits)) || 0);
     if (ttsMinBits > 0 && amount < ttsMinBits && !isStaff) return;
+
+    const rawLower = String(text || "").toLowerCase();
+    if (ttsBlockedWords.some((word) => rawLower.includes(word))) return;
 
     let clean = sanitizeSpeech(text).replace(/^cheer\d+\s*/i, "");
     if (!clean) return;
@@ -735,7 +834,12 @@
   function stopSpeech() {
     ttsPending.length = 0;
     ttsReady.length = 0;
-    if (ttsAudio) {
+    const skip = ttsCurrentSkip;
+    ttsCurrentSkip = null;
+    ttsCurrentId = null;
+    if (skip) {
+      skip();
+    } else if (ttsAudio) {
       try {
         ttsAudio.pause();
         ttsAudio.currentTime = 0;
@@ -745,37 +849,76 @@
       ttsAudio = null;
     }
     ttsSpeaking = false;
+    hideTtsCaption();
   }
 
-  async function speakChunk(text, done) {
+  function skipCurrentSpeech() {
+    if (ttsCurrentId) {
+      for (let i = ttsReady.length - 1; i >= 0; i--) {
+        if (ttsReady[i].id === ttsCurrentId) ttsReady.splice(i, 1);
+      }
+    }
+    if (ttsCurrentSkip) ttsCurrentSkip();
+  }
+
+  async function speakChunk(item, done) {
     let finished = false;
+    let url = "";
+    let audio = null;
     const finish = () => {
       if (finished) return;
       finished = true;
+      if (ttsCurrentSkip === skip) {
+        ttsCurrentSkip = null;
+        ttsCurrentId = null;
+      }
+      if (ttsAudio === audio) ttsAudio = null;
+      hideTtsCaption();
       done();
     };
+    const skip = () => {
+      if (finished) return;
+      if (audio) {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch {
+          /* ignorar */
+        }
+      }
+      if (url) URL.revokeObjectURL(url);
+      finish();
+    };
+    ttsCurrentSkip = skip;
+    ttsCurrentId = item.id;
+    showTtsCaption(item.text);
     try {
       const res = await fetch(ttsUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, length_scale: Number((1 / ttsRate).toFixed(3)) }),
+        body: JSON.stringify({ text: item.text, length_scale: Number((1 / ttsRate).toFixed(3)) }),
       });
       if (!res.ok) throw new Error(`Piper HTTP ${res.status}`);
+      if (finished) return;
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
+      if (finished) return;
+      url = URL.createObjectURL(blob);
+      audio = new Audio(url);
       ttsAudio = audio;
       audio.volume = ttsVolume;
       audio.onended = () => {
         URL.revokeObjectURL(url);
+        url = "";
         finish();
       };
       audio.onerror = () => {
         URL.revokeObjectURL(url);
+        url = "";
         finish();
       };
       await audio.play();
     } catch {
+      if (url) URL.revokeObjectURL(url);
       finish();
     }
   }
@@ -795,7 +938,7 @@
       return;
     }
     ttsSpeaking = true;
-    speakChunk(next.text, () => {
+    speakChunk(next, () => {
       ttsSpeaking = false;
       processSpeechQueue();
     });
@@ -926,10 +1069,44 @@
     renderPollBars();
   }
 
-  function handleCommand(text, tags) {
+  let socialTimer = 0;
+  let socialHideTimer = 0;
+  function showSocialCard() {
+    if (!socialCardEl || !socialTitleEl || !socialLinesEl) return false;
+    const lines = socialLines.length
+      ? socialLines
+      : [channel ? `twitch.tv/${channel}` : "twitch.tv/tu_canal"];
+    socialTitleEl.textContent = socialTitle;
+    socialLinesEl.textContent = "";
+    for (const line of lines) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      socialLinesEl.appendChild(li);
+    }
+    clearTimeout(socialTimer);
+    clearTimeout(socialHideTimer);
+    socialCardEl.hidden = false;
+    socialCardEl.classList.remove("is-show");
+    void socialCardEl.offsetWidth;
+    socialCardEl.classList.add("is-show");
+    socialTimer = setTimeout(() => {
+      socialCardEl.classList.remove("is-show");
+      socialHideTimer = setTimeout(() => {
+        socialCardEl.hidden = true;
+      }, 400);
+    }, socialDuration);
+    return true;
+  }
+
+  let lastSocialAt = 0;
+
+  function handleCommand(text, tags, nick) {
     const trimmed = text.trim();
     const word = trimmed.split(/\s+/)[0].toLowerCase();
     const isMod = tags.mod === "1" || /(^|,)broadcaster\//.test(tags.badges || "");
+    const senderKey = String(tags["display-name"] || tags.login || nick || "")
+      .trim()
+      .toLowerCase();
 
     if (word === "!ttsstop") {
       if (isMod) {
@@ -940,6 +1117,31 @@
     }
     if (word === "!ttsstart") {
       if (isMod) ttsMuted = false;
+      return;
+    }
+    if (word === "!ttsskip") {
+      if (isMod) skipCurrentSpeech();
+      return;
+    }
+    if (word === "!tts") {
+      const action = String(trimmed.split(/\s+/)[1] || "").toLowerCase();
+      if ((action === "off" || action === "on") && senderKey) {
+        if (action === "off") ttsOptOut.add(senderKey);
+        else ttsOptOut.delete(senderKey);
+        saveTtsOptOut();
+      }
+      return;
+    }
+    if (socialEnabled && word === socialCommand) {
+      if (isMod) {
+        showSocialCard();
+        return;
+      }
+      if (socialModOnly) return;
+      const now = Date.now();
+      if (now - lastSocialAt < 30000) return;
+      lastSocialAt = now;
+      showSocialCard();
       return;
     }
 
@@ -1046,7 +1248,7 @@
       title.textContent = ev.title || "";
       const sub = document.createElement("span");
       sub.className = "event-sub";
-      sub.textContent = ev.sub || "";
+      sub.textContent = [ev.sub, ev.msg].filter(Boolean).join(" — ");
       li.append(time, kind, title, sub);
       eventLogListEl.appendChild(li);
     }
@@ -1054,7 +1256,13 @@
 
   function logAlertEvent(alert) {
     if (!eventLogListEl || !alert) return;
-    eventLog.unshift({ at: Date.now(), kind: alert.kind || "", title: alert.title || "", sub: alert.sub || "" });
+    eventLog.unshift({
+      at: Date.now(),
+      kind: alert.kind || "",
+      title: alert.title || "",
+      sub: alert.sub || "",
+      msg: alert.msg || "",
+    });
     eventLog = eventLog.slice(0, 30);
     try {
       localStorage.setItem(EVENT_LOG_KEY, JSON.stringify(eventLog));
@@ -1072,11 +1280,26 @@
     nextAlert();
   }
 
+  const ANNOUNCE_COLORS = {
+    PRIMARY: "#e8c07d",
+    BLUE: "#7fb2e5",
+    GREEN: "#8fd694",
+    ORANGE: "#f0a35e",
+    PURPLE: "#c9a0e8",
+  };
+
   function nextAlert() {
     if (alertBusy || !alertQueue.length) return;
     alertBusy = true;
 
     const alert = alertQueue.shift();
+    alertCard.classList.remove("is-announce");
+    alertCard.style.removeProperty("--announce-accent");
+    if (alert.announce) {
+      alertCard.classList.add("is-announce");
+      const tone = ANNOUNCE_COLORS[String(alert.color || "").toUpperCase()];
+      if (tone) alertCard.style.setProperty("--announce-accent", tone);
+    }
     alertFaceImg.src = faceUrl(alert.face);
     alertKindEl.textContent = alert.kind;
     alertTitleEl.textContent = alert.title;
@@ -1146,6 +1369,16 @@
           face: "cheer",
         };
       }
+      case "announcement":
+        return {
+          kind: "anuncio",
+          title: name,
+          sub: "anuncio del canal",
+          msg,
+          face: "wink",
+          announce: true,
+          color: tags["msg-param-color"] || "",
+        };
       default:
         return null;
     }
@@ -1342,7 +1575,7 @@
     const name = tags["display-name"] || match[2];
     const text = match[3];
 
-    if (text.startsWith("!") && !demo) handleCommand(text, tags);
+    if (text.startsWith("!") && !demo) handleCommand(text, tags, name);
 
     addMessage({
       name,
@@ -1360,7 +1593,7 @@
       queueAlert(bitsAlert(name, bitsAmount, text));
     }
 
-    handlePossibleVote(text, tags["user-id"] || nick);
+    handlePossibleVote(text, tags["user-id"] || tags.login || match[2]);
   }
 
   /* ---------------------------------------------------------
@@ -1384,6 +1617,8 @@
     { name: "luli", text: "jajaja no puede ser", color: "#e9c46a" },
     { name: "vale", text: "!wink", color: "#c9b6e8", badges: "moderator/1" },
     { name: "vale", text: "!encuesta 20 ¿Helado o torta? | Helado | Torta", color: "#c9b6e8", badges: "moderator/1" },
+    { name: "luli", text: "hola @kirisushi25, se te extrañaba ♡", color: "#e9c46a" },
+    { name: "vale", text: "!redes", color: "#c9b6e8", badges: "moderator/1" },
     { name: "luli", text: "1", color: "#e9c46a" },
     { name: "tomi", text: "2", color: "#e9c46a", badges: "subscriber/4" },
     { name: "male", text: "1", color: "#c9b6e8" },
@@ -1406,10 +1641,14 @@
     }
 
     if (item.text.startsWith("!")) {
-      handleCommand(item.text, {
-        mod: item.badges?.includes("moderator") ? "1" : "0",
-        badges: item.badges || "",
-      });
+      handleCommand(
+        item.text,
+        {
+          mod: item.badges?.includes("moderator") ? "1" : "0",
+          badges: item.badges || "",
+        },
+        item.name,
+      );
     }
 
     handlePossibleVote(item.text, item.name);
@@ -1423,14 +1662,28 @@
   // Vista previa de alertas: ?alertatest=sub|resub|gift|raid|bits
   // Sirve para ubicar la tarjeta en OBS sin esperar un evento real.
   if (testAlertKind) {
+    const announceSample = {
+      kind: "anuncio",
+      title: "NombreEjemplo",
+      sub: "anuncio del canal",
+      msg: "¡Hoy no hay stream, mañana volvemos con todo!",
+      face: "wink",
+      announce: true,
+      color: "PURPLE",
+    };
     const samples = {
       sub: { kind: "¡nuevo sub!", title: "NombreEjemplo", sub: "gracias por suscribirte", msg: "¡recién me suscribo, amo este canal!", face: "wink" },
       resub: { kind: "¡resub!", title: "NombreEjemplo", sub: "sub de 14 meses", msg: "14 meses acá, no me sacan", face: "cheer" },
       gift: { kind: "¡sub regalado!", title: "NombreEjemplo", sub: "le regaló un sub a Alguien", msg: "", face: "wink" },
       raid: { kind: "¡raid!", title: "NombreEjemplo", sub: "25 espectadores", msg: "", face: "cheer" },
       bits: bitsAlert("NombreEjemplo", 500, "Cheer500 ¡desde el celu te mando esto!"),
+      follow: { kind: "¡nuevo follow!", title: "NombreEjemplo", sub: "gracias por seguir el canal", msg: "", face: "wink" },
+      announce: announceSample,
+      anuncio: announceSample,
     };
-    if (samples[testAlertKind]) {
+    if (testAlertKind === "redes" || testAlertKind === "social") {
+      setTimeout(() => showSocialCard(), 800);
+    } else if (samples[testAlertKind]) {
       setTimeout(() => queueAlert(samples[testAlertKind]), 800);
     }
   }

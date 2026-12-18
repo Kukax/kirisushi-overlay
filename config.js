@@ -56,6 +56,10 @@ window.OVERLAY_CONFIG = {
   ttsRate: 1.05,
   ttsVolume: 1,
   ttsReadUsername: false,
+  ttsVoice: "",         // voz de Piper (ej. "es_ES-davefx-medium"); vacío = la del servidor
+  ttsSubtitles: false,  // muestra en pantalla lo que se está leyendo
+  ttsBlockedUsers: [],  // usuarios que nunca se leen (ej. ["nightbot"])
+  ttsBlockedWords: [],  // si el mensaje contiene una, no se lee
 
   // Alertas de follows vía EventSub (webhook en Vercel -> polling).
   // Setup completo en EVENTSUB-SETUP.md. Sin endpoint desplegado, no pasa nada.
@@ -79,6 +83,19 @@ window.OVERLAY_CONFIG = {
   faceCommands: "mod", // caritas por comando: "mod" (solo mods/streamer) o "all" (todo el chat)
   faceCooldownSec: 15, // cooldown entre caritas cuando faceCommands es "all"
   chatMascot: false,   // mostrar la carita también en solo-chat.html (útil para probar comandos)
+
+  // Menciones y anuncios: resalta mensajes con estas palabras o que
+  // mencionen al canal. Los anuncios de mods (/announce) salen como tarjeta.
+  highlightMentions: true,
+  highlightWords: [],   // ej. ["buenas", "hola"]
+
+  // Comando !redes: muestra una tarjeta temporal con redes/horario.
+  socialEnabled: true,
+  socialCommand: "!redes",
+  socialTitle: "redes de Kirisushi25",
+  socialLines: ["twitch.tv/Kirisushi25"],
+  socialDuration: 8000, // ms que queda visible la tarjeta
+  socialModOnly: true,  // solo mods/streamer pueden dispararlo
 
   // Personalización sin tocar código (la futura pantalla de edición
   // va a escribir estos mismos valores). Vacío = estilo actual.

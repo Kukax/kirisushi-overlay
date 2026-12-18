@@ -389,6 +389,14 @@ svg {
   background: rgba(232, 192, 125, 0.1);
 }
 
+.msg.is-highlight {
+  border-left: 3px solid var(--gold);
+  padding-left: 9px;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, rgba(232, 192, 125, 0.24), rgba(232, 192, 125, 0.05) 75%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(232, 192, 125, 0.18);
+}
+
 .msg .emote {
   height: 30px;
   width: auto;
@@ -705,6 +713,12 @@ svg {
   transform: translateY(0) scale(1);
 }
 
+.layout-alertsonly .social-card {
+  top: 8px;
+  right: 8px;
+  width: min(340px, calc(100% - 16px));
+}
+
 /* ------------------------------------------------------------
    Alertas (subs, bits, raids)
    Tarjeta centrada arriba que aparece solo cuando pasa algo.
@@ -737,6 +751,23 @@ svg {
 .alert-card.is-show {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
+}
+
+.alert-card.is-announce {
+  border-color: var(--announce-accent, var(--gold));
+  box-shadow:
+    0 6px 0 var(--ink),
+    0 0 0 5px var(--announce-accent, var(--gold)),
+    0 22px 40px rgba(0, 0, 0, 0.45);
+}
+
+.alert-card.is-announce .alert-kind {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--announce-accent, var(--gold));
+  color: var(--ink);
+  letter-spacing: 1.2px;
 }
 
 .alert-face {
@@ -804,6 +835,107 @@ svg {
   align-self: flex-start;
   margin-top: 4px;
   fill: var(--lav-dim);
+}
+
+/* Tarjeta temporal del comando !redes */
+.social-card {
+  position: absolute;
+  top: 56px;
+  right: 56px;
+  z-index: 16;
+  width: min(360px, calc(100% - 112px));
+  padding: 14px 18px 16px;
+  border-radius: 20px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow:
+    0 6px 0 var(--ink),
+    0 22px 40px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(14px) scale(0.96);
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.social-card[hidden] {
+  display: none;
+}
+
+.social-card.is-show {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.social-head {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--lav-dim);
+}
+
+.social-title {
+  margin: 4px 0 8px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.social-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.social-lines li {
+  overflow-wrap: anywhere;
+}
+
+.social-lines li::before {
+  content: "♡";
+  margin-right: 8px;
+  color: var(--lav-dim);
+}
+
+/* Subtítulo opcional de lo que está leyendo el TTS */
+.tts-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  z-index: 25;
+  max-width: 72%;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: rgba(17, 12, 10, 0.78);
+  border: 1px solid rgba(246, 234, 217, 0.25);
+  color: var(--cream);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s ease;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+.tts-caption.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* ------------------------------------------------------------
@@ -972,6 +1104,12 @@ svg {
   width: min(430px, calc(100% - 32px));
 }
 
+.layout-monitor .social-card {
+  top: 16px;
+  right: 16px;
+  width: min(360px, calc(100% - 32px));
+}
+
 .event-log {
   flex: none;
   margin-top: 12px;
@@ -1125,7 +1263,8 @@ svg {
     animation: none;
   }
 
-  .alert-card {
+  .alert-card,
+  .social-card {
     transition: none;
   }
 

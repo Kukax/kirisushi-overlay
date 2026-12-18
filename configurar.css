@@ -53,6 +53,38 @@ body {
   font-weight: 700;
 }
 
+.version-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.version-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--field-bg);
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.update-status {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.update-status.is-new {
+  color: var(--gold);
+}
+
+.update-status.is-ok {
+  color: #9adcc0;
+}
+
 .toolbar,
 .btn-row,
 .links,
@@ -101,6 +133,17 @@ body {
 
 .btn.small {
   padding: 6px 12px;
+  font-size: 13px;
+}
+
+.mini-select {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(203, 184, 221, 0.55);
+  background: var(--field-bg);
+  color: var(--cream);
+  font: inherit;
+  font-weight: 800;
   font-size: 13px;
 }
 
@@ -174,7 +217,8 @@ body {
 
 .field input[type="text"],
 .field input[type="number"],
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
@@ -183,6 +227,12 @@ body {
   color: var(--cream);
   font: inherit;
   font-weight: 700;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 52px;
+  line-height: 1.4;
 }
 
 .field input[type="text"] + input[type="text"],
@@ -205,6 +255,10 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+}
+
+.row.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .hint {

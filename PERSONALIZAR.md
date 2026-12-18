@@ -59,9 +59,13 @@ Abrí `configurar.html` (en Vercel: `/configurar.html`) para editar todo con
 formularios, sin tocar archivos: canal/nombre, marco, carita inicial,
 colores (con temas predefinidos), fuentes, avatar y caritas subidas,
 alertas (bits mínimos, duración, sonido de alerta y volumen, con botón
-para escucharlo) y chat (esquina, ancho, alto, fuente, opacidad de fondo,
-atenuación, chat minimal, emotes grandes, encuesta y caritas para todos,
-y voz del chat con Piper local en la PC del OBS). La vista previa muestra las 5 vistas (con cámara,
+para escucharlo y selector para probar cualquier alerta: sub, resub, gift,
+raid, bits, follow, anuncio o `!redes`), chat (esquina, ancho, alto, fuente,
+opacidad de fondo, atenuación, chat minimal, emotes grandes, encuesta y
+caritas para todos), menciones/anuncios/`!redes`, y voz del chat con Piper
+local en la PC del OBS (voz, subtítulos, usuarios y palabras bloqueadas,
+estado de Piper). También muestra la versión instalada y avisa si hay una
+nueva en GitHub. La vista previa muestra las 5 vistas (con cámara,
 sin cámara, solo chat, solo alertas, monitor) y se actualiza sola al editar.
 
 Cómo llega lo editado al overlay del stream (sin backend):
