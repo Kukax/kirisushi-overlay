@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Probar voces de Piper</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, sans-serif;
+        background: #14101d;
+        color: #f6ead9;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0 0 6px;
+      }
+      p {
+        color: #b7a6c9;
+        max-width: 640px;
+      }
+      button {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 2px solid #1b1310;
+        background: #e8c07d;
+        color: #1b1310;
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+        margin: 10px 0 20px;
+      }
+      .card {
+        background: #1e1729;
+        border: 1px solid rgba(246, 234, 217, 0.14);
+        border-radius: 16px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+        max-width: 640px;
+      }
+      .card strong {
+        display: block;
+        margin-bottom: 8px;
+      }
+      .card audio {
+        width: 100%;
+      }
+      .card.is-playing {
+        outline: 2px solid #e8c07d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Probar voces de Piper ♡</h1>
+    <p>
+      Cada tarjeta es una voz distinta leyendo la misma frase. Si un
+      reproductor no carga, ejecutá <code>probar-voces.bat</code> primero
+      (genera los archivos en <code>assets/piper/samples/</code>). Cuando
+      elijas, esa voz se usa con <code>iniciar-piper.bat --voice NOMBRE</code>.
+    </p>
+    <button type="button" id="play-all">▶ Escuchar todas en orden</button>
+
+    <div class="card">
+      <strong>es_ES-davefx-medium (default)</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_ES-davefx-medium.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_ES-sharvard-medium</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_ES-sharvard-medium.wav"></audio>
+    </div>
+    <div class="card">
+      <strong>es_MX-ald-medium</strong>
+      <audio controls preload="metadata" src="assets/piper/samples/es_MX-ald-medium.wav"></audio>
+    </div>
+
+    <script>
+      document.getElementById("play-all").addEventListener("click", async () => {
+        const cards = [...document.querySelectorAll(".card")];
+        for (const card of cards) {
+          const audio = card.querySelector("audio");
+          card.classList.add("is-playing");
+          card.scrollIntoView({ block: "center" });
+          try {
+            audio.currentTime = 0;
+            await audio.play();
+            await new Promise((resolve) => {
+              const timer = setTimeout(resolve, 15000);
+              audio.onended = audio.onerror = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+            });
+          } catch {
+            /* sin gesto/pantalla: sigue con la siguiente */
+          }
+          card.classList.remove("is-playing");
+        }
+      });
+    </script>
+  </body>
+</html>

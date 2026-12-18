@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overlay solo alertas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body class="layout-alertsonly">
+    <!-- sprite de iconos (estrellita de la tarjeta) -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path
+          d="M12 2.1l2.96 6.02 6.64.96-4.8 4.69 1.13 6.61L12 17.24 6.07 20.4l1.13-6.61-4.8-4.69 6.64-.96z"
+        />
+      </symbol>
+    </svg>
+
+    <div id="stage">
+      <!-- alerta de sub / bits / raid, y nada más.
+           En OBS esta fuente se ubica donde quieras (tamaño sugerido: 720x220). -->
+      <div class="alert-card" id="alert-card" aria-live="polite">
+        <div class="alert-face"><img id="alert-face-img" src="assets/faces/wink.png" alt="" /></div>
+        <div class="alert-text">
+          <div class="alert-kind" id="alert-kind">nuevo sub</div>
+          <div class="alert-title" id="alert-title">—</div>
+          <div class="alert-sub" id="alert-sub"></div>
+          <div class="alert-msg" id="alert-msg" hidden></div>
+        </div>
+        <svg class="alert-star" aria-hidden="true"><use href="#i-star" /></svg>
+      </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="overlay.js" defer></script>
+  </body>
+</html>

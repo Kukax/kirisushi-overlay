@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overlay de stream</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body>
+    <!-- sprite de iconos -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path
+          d="M12 2.1l2.96 6.02 6.64.96-4.8 4.69 1.13 6.61L12 17.24 6.07 20.4l1.13-6.61-4.8-4.69 6.64-.96z"
+        />
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24">
+        <path
+          d="M12 21.1S3.9 16 2.2 11.4C.9 8 3 4.4 6.4 4.4c2 0 3.6 1.1 4.6 2.7 1-1.6 2.6-2.7 4.6-2.7 3.4 0 5.5 3.6 4.2 7C18.1 16 12 21.1 12 21.1z"
+        />
+      </symbol>
+    </svg>
+
+    <div id="stage">
+      <!-- decoraciones sueltas -->
+      <div class="deco deco-star deco-a" aria-hidden="true"><svg><use href="#i-star" /></svg></div>
+      <div class="deco deco-star deco-b" aria-hidden="true"><svg><use href="#i-star" /></svg></div>
+      <div class="deco deco-heart deco-c" aria-hidden="true"><svg><use href="#i-heart" /></svg></div>
+      <div class="deco deco-heart deco-d" aria-hidden="true"><svg><use href="#i-heart" /></svg></div>
+      <div class="deco deco-star deco-e" aria-hidden="true"><svg><use href="#i-star" /></svg></div>
+
+      <div class="preview-tag" id="preview-tag" hidden>vista previa</div>
+
+      <!-- encuesta del chat (la abre un mod; el chat vota con números) -->
+      <div class="poll-card" id="poll-card" hidden>
+        <div class="poll-head"><span>encuesta</span><span id="poll-timer"></span></div>
+        <div class="poll-question" id="poll-question"></div>
+        <div class="poll-options" id="poll-options"></div>
+        <div class="poll-foot" id="poll-foot"></div>
+      </div>
+
+      <!-- alerta de sub / bits / raid -->
+      <div class="alert-card" id="alert-card" aria-live="polite">
+        <div class="alert-face"><img id="alert-face-img" src="assets/faces/wink.png" alt="" /></div>
+        <div class="alert-text">
+          <div class="alert-kind" id="alert-kind">nuevo sub</div>
+          <div class="alert-title" id="alert-title">—</div>
+          <div class="alert-sub" id="alert-sub"></div>
+          <div class="alert-msg" id="alert-msg" hidden></div>
+        </div>
+        <svg class="alert-star" aria-hidden="true"><use href="#i-star" /></svg>
+      </div>
+
+      <!-- chat -->
+      <section class="chat" id="chat" aria-label="Chat de Twitch">
+        <header class="chat-head">
+          <img class="chat-avatar" id="chat-avatar" src="assets/avatar.png" alt="" />
+          <div class="chat-head-text">
+            <span class="chat-title">chat</span>
+            <span class="chat-sub" id="chat-sub">conectando…</span>
+          </div>
+          <span class="chat-bangs" aria-hidden="true"><i></i><i></i></span>
+          <svg class="chat-star" aria-hidden="true"><use href="#i-star" /></svg>
+        </header>
+        <div class="messages" id="messages" role="log" aria-live="polite"></div>
+        <footer class="chat-foot">
+          <svg class="foot-star" aria-hidden="true"><use href="#i-star" /></svg>
+          <span id="chat-foot-text">chat de twitch</span>
+          <svg class="foot-star" aria-hidden="true"><use href="#i-star" /></svg>
+        </footer>
+      </section>
+
+      <!-- marco de cámara -->
+      <section class="cam" id="cam" aria-label="Marco de cámara">
+        <span class="cam-live"><i class="dot"></i>en vivo</span>
+
+        <span class="cam-corner tl"><svg><use href="#i-star" /></svg></span>
+        <span class="cam-corner tr"><svg><use href="#i-heart" /></svg></span>
+        <span class="cam-corner bl"><svg><use href="#i-heart" /></svg></span>
+        <span class="cam-corner br"><svg><use href="#i-star" /></svg></span>
+
+        <div class="nameplate">
+          <svg aria-hidden="true"><use href="#i-star" /></svg>
+          <span id="cam-name">tu nombre</span>
+          <svg aria-hidden="true"><use href="#i-star" /></svg>
+        </div>
+
+        <!-- sticker con las caritas -->
+        <div class="mascot" id="mascot">
+          <div class="mascot-card">
+            <img class="face is-on" id="face-a" src="assets/faces/cheer.png" alt="" />
+            <img class="face" id="face-b" src="" alt="" />
+          </div>
+          <span class="mascot-pin" aria-hidden="true"><svg><use href="#i-star" /></svg></span>
+        </div>
+      </section>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="overlay.js" defer></script>
+  </body>
+</html>

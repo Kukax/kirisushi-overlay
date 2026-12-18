@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Configurar overlay — Kirisushi25</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="configurar.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Configurar overlay ♡</h1>
+        <p>Lo que edites acá se aplica a todas las versiones (stream y monitor).</p>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="btn-link-file" class="btn" hidden>Vincular config.js de esta PC…</button>
+        <button type="button" id="btn-save-file" class="btn primary" hidden disabled>Guardar en config.js</button>
+        <button type="button" id="btn-save" class="btn primary">Guardar en este navegador</button>
+        <button type="button" id="btn-reset" class="btn">Restablecer</button>
+        <button type="button" id="btn-download-js" class="btn">Descargar config.js</button>
+        <button type="button" id="btn-download-json" class="btn">Exportar JSON</button>
+        <label class="btn file-btn" for="import-file">Importar JSON</label>
+        <input type="file" id="import-file" accept=".json,application/json" hidden />
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="form-col">
+        <section class="card">
+          <h2>Canal y cámara</h2>
+          <label class="field">
+            <span>Canal de Twitch</span>
+            <input type="text" data-bind="channel" placeholder="kirisushi25" />
+          </label>
+          <label class="field">
+            <span>Nombre en pantalla</span>
+            <input type="text" data-bind="name" placeholder="Kirisushi25" />
+          </label>
+          <label class="field">
+            <span>ID numérico del canal (opcional, para emotes BTTV/7TV)</span>
+            <input type="text" inputmode="numeric" data-bind="channelId" placeholder="Vacío = se resuelve solo" />
+          </label>
+          <div class="row">
+            <label class="field">
+              <span>Ancho marco (px)</span>
+              <input type="number" min="100" max="1920" step="10" data-bind="camWidth" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Alto marco (px)</span>
+              <input type="number" min="100" max="1080" step="10" data-bind="camHeight" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Carita inicial</span>
+              <select data-bind="defaultFace">
+                <option value="cheer">cheer — feliz</option>
+                <option value="smug">smug — canchera</option>
+                <option value="bored">bored — aburrida</option>
+                <option value="nervous">nervous — nerviosa</option>
+                <option value="wink">wink — guiño</option>
+                <option value="angry">angry — enojada</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">690×517 ≈ 4:3 · 690×388 ≈ 16:9. Solo afecta a la versión con cámara.</p>
+        </section>
+
+        <section class="card">
+          <h2>Colores</h2>
+          <div class="presets">
+            <span>Temas:</span>
+            <button type="button" class="chip" data-preset="actual">Actual</button>
+            <button type="button" class="chip" data-preset="dulce">Lavanda dulce</button>
+            <button type="button" class="chip" data-preset="bosque">Bosque</button>
+            <button type="button" class="chip" data-preset="rosa">Rosado</button>
+          </div>
+          <div class="colors">
+            <label class="color-row"><input type="color" data-bind="theme.colors.ink" /><span>Tinta (bordes)</span><code data-hex="theme.colors.ink"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.cream" /><span>Crema (marcos)</span><code data-hex="theme.colors.cream"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.lav" /><span>Lavanda (estrellas)</span><code data-hex="theme.colors.lav"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.lavDim" /><span>Lavanda oscura</span><code data-hex="theme.colors.lavDim"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.gold" /><span>Dorado (bits)</span><code data-hex="theme.colors.gold"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.blush" /><span>Rosado (nuevo/VIP)</span><code data-hex="theme.colors.blush"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.mint" /><span>Menta (mods)</span><code data-hex="theme.colors.mint"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.red" /><span>Rojo (en vivo)</span><code data-hex="theme.colors.red"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.chatBg" /><span>Fondo chat (arriba)</span><code data-hex="theme.colors.chatBg"></code></label>
+            <label class="color-row"><input type="color" data-bind="theme.colors.chatBg2" /><span>Fondo chat (abajo)</span><code data-hex="theme.colors.chatBg2"></code></label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Fuentes</h2>
+          <label class="field">
+            <span>Títulos (chat, plaquita, alertas)</span>
+            <select id="font-display-sel"></select>
+            <input type="text" id="font-display-custom" placeholder="Personalizada: nombre exacto de Google Fonts" />
+          </label>
+          <label class="field">
+            <span>Texto</span>
+            <select id="font-body-sel"></select>
+            <input type="text" id="font-body-custom" placeholder="Personalizada: nombre exacto de Google Fonts" />
+          </label>
+          <p class="hint font-preview" id="font-preview">La streamer en vivo ♡ ¡gracias por el sub!</p>
+        </section>
+
+        <section class="card">
+          <h2>Imágenes</h2>
+          <div class="img-row">
+            <img id="avatar-preview" src="assets/avatar.png" alt="" />
+            <div>
+              <strong>Avatar del chat</strong>
+              <div class="btn-row">
+                <label class="btn small" for="f-avatar">Cambiar…</label>
+                <input type="file" id="f-avatar" accept="image/*" hidden />
+                <button type="button" class="btn small ghost" id="avatar-clear">Usar el del archivo</button>
+              </div>
+              <p class="hint" id="avatar-status">Actual: assets/avatar.png</p>
+            </div>
+          </div>
+          <h3>Caritas</h3>
+          <div class="faces-grid" id="faces-grid"></div>
+          <label class="field">
+            <span>O carpeta de caras (si no subís archivos acá)</span>
+            <input type="text" data-bind="facesDir" placeholder="assets/faces" />
+          </label>
+          <p class="hint">Los archivos subidos viajan dentro de la configuración exportada. Para Vercel, la opción liviana es reemplazar los PNG en <code>assets/faces/</code> manteniendo los nombres.</p>
+        </section>
+
+        <section class="card">
+          <h2>Alertas y sonido</h2>
+          <div class="row">
+            <label class="field">
+              <span>Bits mínimos para alertar</span>
+              <input type="number" min="0" step="10" data-bind="alertMinBits" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Duración de cada alerta (s)</span>
+              <input type="number" min="2" max="30" step="1" data-bind="alertDuration" data-type="number" data-scale="1000" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Sonido al mostrar una alerta</span>
+            <select id="sound-mode">
+              <option value="off">Sin sonido</option>
+              <option value="beep">Beep incorporado</option>
+              <option value="upload">Mi archivo (subir MP3/OGG/WAV)</option>
+              <option value="path">Mi archivo (ruta en assets/)</option>
+            </select>
+          </label>
+          <div class="row" id="sound-upload-row" hidden>
+            <label class="btn small" for="f-sound">Elegir archivo de sonido…</label>
+            <input type="file" id="f-sound" accept="audio/*,.mp3,.ogg,.wav" hidden />
+            <span class="hint" id="sound-status">Ninguno todavía</span>
+          </div>
+          <label class="field" id="sound-path-row" hidden>
+            <span>Ruta del archivo</span>
+            <input type="text" id="f-soundpath" placeholder="assets/sounds/alerta.mp3" />
+          </label>
+          <label class="field">
+            <span>Volumen: <output id="volume-out">100%</output></span>
+            <input type="range" id="f-volume" min="0" max="100" step="5" value="100" />
+          </label>
+          <button type="button" class="btn small" id="btn-sound-test">▶ Escuchar el sonido</button>
+          <h3>Voz del chat (Piper, gratis)</h3>
+          <label class="field">
+            <span><input type="checkbox" id="f-ttsenabled" style="width: auto; margin-right: 8px" /> Leer el chat en voz alta (solo OBS)</span>
+          </label>
+          <div class="row">
+            <label class="field">
+              <span>Delay de seguridad (s)</span>
+              <input type="number" min="0" max="10" step="0.5" data-bind="ttsDelayMs" data-type="number" data-scale="1000" />
+            </label>
+            <label class="field">
+              <span>Máx. caracteres</span>
+              <input type="number" min="40" max="400" step="10" data-bind="ttsMaxChars" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Cola máx.</span>
+              <input type="number" min="1" max="10" step="1" data-bind="ttsQueueMax" data-type="number" />
+            </label>
+          </div>
+          <div class="row">
+            <label class="field">
+              <span>Solo bits desde (0 = todos)</span>
+              <input type="number" min="0" step="10" data-bind="ttsMinBits" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Ritmo</span>
+              <input type="number" min="0.5" max="1.5" step="0.05" data-bind="ttsRate" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Volumen voz: <output id="ttsvolume-out">100%</output></span>
+              <input type="range" id="f-ttsvolume" min="0" max="100" step="5" value="100" />
+            </label>
+          </div>
+          <label class="field">
+            <span><input type="checkbox" id="f-ttsusername" style="width: auto; margin-right: 8px" /> Leer el nombre de usuario antes del mensaje</span>
+          </label>
+          <label class="field">
+            <span>URL del servidor Piper (en la PC del OBS)</span>
+            <input type="text" data-bind="ttsUrl" placeholder="http://127.0.0.1:5000/tts" />
+          </label>
+          <button type="button" class="btn small" id="btn-tts-test">▶ Probar la voz</button>
+          <p class="hint">La voz la genera Piper en la CPU de la PC del OBS: tiene que estar iniciado con <code>iniciar-piper.bat</code> mientras streamea (descarga la voz sola la primera vez). Suena en la fuente de OBS — lo escucha el público y ella monitoreando la fuente. El monitor no habla. Un mod puede frenarlo con <code>!ttsstop</code> y reactivarlo con <code>!ttsstart</code>.</p>
+          <label class="field" style="margin-top: 14px">
+            <span><input type="checkbox" id="f-followalerts" style="width: auto; margin-right: 8px" /> Alertas de follows (EventSub)</span>
+          </label>
+          <label class="field">
+            <span>URL de eventos de follows</span>
+            <input type="text" data-bind="followEventsUrl" placeholder="/api/follow-events o https://tu-proyecto.vercel.app/api/follow-events" />
+          </label>
+          <p class="hint">Los follows llegan desde Twitch vía webhook (ver EVENTSUB-SETUP.md). Si el overlay es archivo local, poné acá la URL completa de Vercel.</p>
+          <p class="hint">En OBS, para que además lo escuche la streamer: Propiedades de audio avanzadas → Monitorear y salida en la fuente del navegador. Ojo: si el monitor suena en la misma PC, puede duplicarse con el de OBS — ahí bajá o apagá el del monitor con <code>?alertsound=0</code> en su URL.</p>
+        </section>
+
+        <section class="card">
+          <h2>Chat</h2>
+          <div class="row">
+            <label class="field">
+              <span>Esquina</span>
+              <select data-bind="chatCorner">
+                <option value="bl">Abajo izquierda</option>
+                <option value="br">Abajo derecha</option>
+                <option value="tl">Arriba izquierda</option>
+                <option value="tr">Arriba derecha</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Mensajes visibles</span>
+              <input type="number" min="1" max="30" step="1" data-bind="maxMessages" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Segundos sin mensajes para atenuarse (0 = nunca)</span>
+              <input type="number" min="0" max="300" step="5" data-bind="chatIdleHide" data-type="number" data-scale="1000" />
+            </label>
+          </div>
+          <div class="row">
+            <label class="field">
+              <span>Ancho (px)</span>
+              <input type="number" min="260" max="760" step="10" data-bind="chatWidth" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Alto máximo (px)</span>
+              <input type="number" min="260" max="900" step="10" data-bind="chatMaxHeight" data-type="number" />
+            </label>
+            <label class="field">
+              <span>Fuente (px)</span>
+              <input type="number" min="13" max="32" step="1" data-bind="chatFontSize" data-type="number" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Opacidad del fondo: <output id="chatopacity-out">92%</output></span>
+            <input type="range" min="30" max="100" step="1" value="92" data-bind="chatOpacity" data-type="number" />
+          </label>
+          <div class="row">
+            <label class="field">
+              <span>Caritas por comando</span>
+              <select data-bind="faceCommands">
+                <option value="mod">Solo mods / streamer</option>
+                <option value="all">Todo el chat (con cooldown)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Cooldown entre caritas (s)</span>
+              <input type="number" min="0" max="300" step="5" data-bind="faceCooldownSec" data-type="number" />
+            </label>
+          </div>
+          <label class="hint" style="display: block"><input type="checkbox" id="f-chatminimal" style="width: auto; margin-right: 8px" /> Chat minimal (sin encabezado ni pie)</label>
+          <label class="hint" style="display: block"><input type="checkbox" id="f-emoteboost" style="width: auto; margin-right: 8px" /> Emotes grandes en mensajes de puros emotes</label>
+          <p class="hint">Encuesta (solo mods): <code>!encuesta 30 ¿Pregunta? | Opción 1 | Opción 2</code> — el chat vota escribiendo el número. <code>!cerrarencuesta</code> la cierra antes.</p>
+        </section>
+
+        <section class="card">
+          <h2>Enlaces para OBS / celular</h2>
+          <ol class="steps">
+            <li>Editá lo que quieras (la vista previa se actualiza sola).</li>
+            <li>En la PC del OBS: <strong>Vincular config.js</strong> una sola vez (elegís el archivo) y después <strong>Guardar en config.js</strong> tras cada cambio — el panel escribe el archivo por vos. Sin esa opción (otro navegador o celular): <strong>Descargar config.js</strong> y reemplazarlo a mano en la carpeta.</li>
+            <li>En OBS: apagá y prendé el ojo de la fuente del overlay (o refrescala). ¡Ya está en el stream! Para que el monitor de Vercel coincida, subí ese mismo <code>config.js</code> al repo y redeployá.</li>
+          </ol>
+          <p class="hint" id="link-status"></p>
+          <label class="hint" id="autosave-row" hidden><input type="checkbox" id="autosave-toggle" checked /> Guardado automático en el archivo vinculado</label>
+          <p class="hint">Editar acá <strong>no</strong> actualiza sola la fuente de OBS: el cambio llega cuando el <code>config.js</code> nuevo está en la carpeta local. Alternativa rápida sin escribir el archivo: escribí abajo la ruta local de la carpeta en la PC del OBS y los botones copiarán enlaces <code>file://…#cfg=</code> listos para pegar en la propiedad URL de la fuente.</p>
+          <label class="field">
+            <span>Ruta local en la PC del OBS (opcional, para enlaces file://)</span>
+            <input type="text" id="local-path" placeholder="C:\Users\TuUsuario\...\overlay" />
+          </label>
+          <div class="links">
+            <button type="button" class="btn small copy-link" data-file="index.html">Con cámara</button>
+            <button type="button" class="btn small copy-link" data-file="sin-cam.html">Sin cámara</button>
+            <button type="button" class="btn small copy-link" data-file="solo-chat.html">Solo chat</button>
+            <button type="button" class="btn small copy-link" data-file="solo-alertas.html">Solo alertas</button>
+            <button type="button" class="btn small copy-link" data-file="monitor.html">Monitor (celular/2da pantalla)</button>
+          </div>
+          <p class="hint" id="saved-note"></p>
+        </section>
+      </div>
+
+      <aside class="preview-col">
+        <div class="preview-head">
+          <div class="pv-tabs">
+            <button type="button" class="chip pv-tab is-active" data-file="index.html">Con cámara</button>
+            <button type="button" class="chip pv-tab" data-file="sin-cam.html">Sin cámara</button>
+            <button type="button" class="chip pv-tab" data-file="solo-chat.html">Solo chat</button>
+            <button type="button" class="chip pv-tab" data-file="solo-alertas.html">Solo alertas</button>
+            <button type="button" class="chip pv-tab" data-file="monitor.html">Monitor</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn small" id="btn-preview-alert">Probar alerta</button>
+            <button type="button" class="btn small ghost" id="btn-preview-reload">Recargar vista</button>
+          </div>
+        </div>
+        <iframe id="preview" title="Vista previa del overlay" src="index.html?demo=1&bg=1&tag=0"></iframe>
+        <p class="hint">La vista previa usa mensajes de ejemplo. Los cambios se aplican solos a los pocos segundos de tocarlos.</p>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="config.js"></script>
+    <script src="configurar.js" defer></script>
+  </body>
+</html>

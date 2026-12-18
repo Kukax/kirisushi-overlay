@@ -1,0 +1,1126 @@
+/* ============================================================
+   Overlay de stream — estética "sticker sheet"
+   Todo se dibuja sobre un lienzo fijo de 1920x1080 y se escala
+   solo para que entre en la ventana (en OBS va 1:1).
+   ============================================================ */
+
+:root {
+  --ink: #1b1310;
+  --ink-soft: #241a16;
+  --cream: #f6ead9;
+  --cream-dim: #e2cdb4;
+  --lav: #cbb8dd;
+  --lav-dim: #9c8bb0;
+  --gold: #e8c07d;
+  --blush: #eda6a0;
+  --mint: #9adcc0;
+  --red: #e4635b;
+  --chat-bg-a: #1e1512;
+  --chat-bg-b: #110c0a;
+  --chat-w: 430px;
+  --chat-max-h: 660px;
+  --chat-font: 20px;
+  --chat-alpha-a: 92%;
+  --chat-alpha-b: 88%;
+
+  --font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+
+  --s: 1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+body.show-bg {
+  background:
+    radial-gradient(1200px 700px at 50% 20%, #2c2340 0%, #171221 55%, #0c0910 100%);
+}
+
+body.show-bg::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 4px 4px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--s));
+  transform-origin: center;
+}
+
+svg {
+  display: block;
+}
+
+/* ------------------------------------------------------------
+   Decoraciones
+   ------------------------------------------------------------ */
+.deco {
+  --r: 0deg;
+  position: absolute;
+  color: var(--cream);
+  transform: rotate(var(--r));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+
+.deco svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.deco-a {
+  top: 92px;
+  left: 148px;
+  width: 48px;
+  height: 48px;
+  opacity: 0.55;
+  --r: -12deg;
+  animation: float 9s ease-in-out infinite;
+}
+
+.deco-b {
+  top: 58px;
+  left: 332px;
+  width: 22px;
+  height: 22px;
+  opacity: 0.38;
+  --r: 10deg;
+  animation: float 11s ease-in-out infinite reverse;
+}
+
+.deco-c {
+  top: 76px;
+  left: 962px;
+  width: 34px;
+  height: 34px;
+  color: var(--lav);
+  opacity: 0.32;
+  --r: 8deg;
+  animation: float 12s ease-in-out infinite;
+}
+
+.deco-d {
+  top: 304px;
+  right: 92px;
+  width: 26px;
+  height: 26px;
+  color: var(--lav);
+  opacity: 0.3;
+  --r: -8deg;
+  animation: float 10s ease-in-out infinite reverse;
+}
+
+.deco-e {
+  top: 258px;
+  left: 64px;
+  width: 26px;
+  height: 26px;
+  opacity: 0.26;
+  --r: 14deg;
+  animation: float 13s ease-in-out infinite;
+}
+
+.preview-tag {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  padding: 4px 14px;
+  transform: translateX(-50%);
+  border: 1px dashed rgba(246, 234, 217, 0.45);
+  border-radius: 999px;
+  color: rgba(246, 234, 217, 0.65);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------
+   Chat
+   ------------------------------------------------------------ */
+.chat {
+  position: absolute;
+  left: 56px;
+  bottom: 56px;
+  width: var(--chat-w);
+  min-height: 250px;
+  max-height: var(--chat-max-h);
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--chat-bg-a) 0%, var(--chat-bg-b) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--chat-bg-a) var(--chat-alpha-a), transparent) 0%,
+    color-mix(in srgb, var(--chat-bg-b) var(--chat-alpha-b), transparent) 100%
+  );
+  border: 2px solid rgba(246, 234, 217, 0.14);
+  border: 2px solid color-mix(in srgb, var(--cream) 14%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(27, 19, 16, 0.9),
+    0 24px 50px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(7px);
+  transition: opacity 0.6s ease;
+}
+
+/* Chat inteligente: sin actividad reciente el panel se atenúa */
+.chat.is-idle {
+  opacity: 0.16;
+}
+
+/* Esquina del chat (default: abajo izquierda, clases base de .chat) */
+.chat.pos-br {
+  left: auto;
+  right: 56px;
+}
+
+.chat.pos-tl {
+  bottom: auto;
+  top: 56px;
+}
+
+.chat.pos-tr {
+  left: auto;
+  right: 56px;
+  bottom: auto;
+  top: 56px;
+}
+
+.chat-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px 13px;
+  border-bottom: 1px dashed rgba(246, 234, 217, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
+}
+
+.chat-avatar {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid rgba(246, 234, 217, 0.85);
+  background: var(--ink-soft);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  flex: none;
+}
+
+.chat-head-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+  min-width: 0;
+}
+
+.chat-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 30px;
+  letter-spacing: 0.5px;
+  color: var(--cream);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.chat-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(203, 184, 221, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-bangs {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-left: auto;
+  padding-top: 4px;
+}
+
+.chat-bangs i {
+  width: 5px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--cream);
+  opacity: 0.8;
+  transform: rotate(18deg);
+}
+
+.chat-bangs i:last-child {
+  height: 13px;
+  transform: rotate(26deg) translateY(-3px);
+}
+
+.chat-star {
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  fill: var(--lav);
+  opacity: 0.55;
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 10px 18px 14px;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent 0, #000 28px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 28px);
+}
+
+.msg {
+  padding: 5px 0;
+  font-size: var(--chat-font);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--cream);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  animation: msgIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.msg .who {
+  font-weight: 800;
+}
+
+.msg .who::after {
+  content: ":";
+  margin-right: 6px;
+  color: rgba(246, 234, 217, 0.45);
+}
+
+.msg .badge {
+  display: inline-block;
+  vertical-align: 3px;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--lav);
+}
+
+.badge.is-mod {
+  background: var(--mint);
+}
+
+.badge.is-host {
+  background: var(--gold);
+}
+
+.badge.is-vip {
+  background: var(--blush);
+}
+
+.badge.is-bits {
+  background: var(--gold);
+}
+
+.badge.is-first {
+  background: var(--blush);
+}
+
+/* Mensajes destacados según quién escribe */
+.msg.is-sub-msg {
+  border-left: 3px solid var(--lav);
+  padding-left: 9px;
+  border-radius: 0 8px 8px 0;
+  background: rgba(203, 184, 221, 0.07);
+}
+
+.msg.is-mod-msg {
+  border-left: 3px solid var(--mint);
+  padding-left: 9px;
+  border-radius: 0 8px 8px 0;
+  background: rgba(154, 220, 192, 0.08);
+}
+
+.msg.is-bits {
+  border-left: 3px solid var(--gold);
+  padding-left: 9px;
+  border-radius: 0 8px 8px 0;
+  background: rgba(232, 192, 125, 0.1);
+}
+
+.msg .emote {
+  height: 30px;
+  width: auto;
+  vertical-align: -8px;
+  margin: 0 1px;
+}
+
+.chat-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid rgba(246, 234, 217, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: rgba(246, 234, 217, 0.4);
+}
+
+.foot-star {
+  width: 9px;
+  height: 9px;
+  fill: var(--lav);
+  opacity: 0.6;
+}
+
+/* ------------------------------------------------------------
+   Marco de cámara (el centro queda transparente)
+   ------------------------------------------------------------ */
+.cam {
+  position: absolute;
+  right: 56px;
+  bottom: 56px;
+  width: 690px;
+  height: 517px;
+}
+
+.cam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+  border: 5px solid var(--cream);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px rgba(203, 184, 221, 0.55),
+    0 26px 55px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px rgba(27, 19, 16, 0.55);
+}
+
+.cam-live {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 10px;
+  border-radius: 999px;
+  background: rgba(20, 13, 11, 0.82);
+  border: 1.5px solid rgba(246, 234, 217, 0.5);
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.cam-live .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 10px rgba(228, 99, 91, 0.9);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.cam-corner {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.cam-corner svg {
+  width: 17px;
+  height: 17px;
+  fill: var(--lav-dim);
+}
+
+.cam-corner.tl {
+  top: -17px;
+  left: -17px;
+  transform: rotate(-12deg);
+}
+
+.cam-corner.tr {
+  top: -17px;
+  right: -17px;
+  transform: rotate(10deg);
+}
+
+.cam-corner.bl {
+  bottom: -17px;
+  left: -17px;
+  transform: rotate(8deg);
+}
+
+.cam-corner.br {
+  bottom: -17px;
+  right: -17px;
+  transform: rotate(-10deg);
+}
+
+.nameplate {
+  position: absolute;
+  left: 50%;
+  bottom: -25px;
+  z-index: 4;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 26px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow:
+    0 5px 0 var(--ink),
+    0 14px 24px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nameplate svg {
+  width: 13px;
+  height: 13px;
+  fill: var(--lav-dim);
+}
+
+/* ------------------------------------------------------------
+   Sticker con las caritas
+   ------------------------------------------------------------ */
+.mascot {
+  position: absolute;
+  top: -96px;
+  left: -88px;
+  z-index: 5;
+  width: 212px;
+  height: 265px;
+  transform: rotate(-7deg);
+  animation: bob 5.5s ease-in-out infinite;
+}
+
+.mascot-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ink);
+  border: 6px solid var(--cream);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 18px 32px rgba(0, 0, 0, 0.48);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.face.is-on {
+  opacity: 1;
+}
+
+.mascot.is-popping .mascot-card {
+  animation: pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mascot-pin {
+  position: absolute;
+  right: -14px;
+  bottom: -12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  transform: rotate(12deg);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+
+.mascot-pin svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--lav-dim);
+}
+
+/* ------------------------------------------------------------
+   Versión sin cámara (sin-cam.html)
+   Sin marco: el juego se ve a pantalla completa. El sticker va
+   suelto abajo a la derecha y el nombre arriba a la derecha.
+   ------------------------------------------------------------ */
+.layout-nocam .mascot {
+  top: auto;
+  left: auto;
+  right: 56px;
+  bottom: 56px;
+}
+
+.brand-pill {
+  position: absolute;
+  top: 48px;
+  right: 56px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 24px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow:
+    0 5px 0 var(--ink),
+    0 14px 24px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brand-pill .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 10px rgba(228, 99, 91, 0.9);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.brand-pill svg {
+  width: 13px;
+  height: 13px;
+  fill: var(--lav-dim);
+}
+
+/* ------------------------------------------------------------
+   Versión solo chat (solo-chat.html)
+   Nada más que la cajita del chat: sin decoraciones sueltas.
+   ------------------------------------------------------------ */
+.layout-chatonly .deco,
+.layout-chatonly .preview-tag {
+  display: none;
+}
+
+/* ------------------------------------------------------------
+   Versión solo alertas (solo-alertas.html)
+   Sin lienzo 1920x1080 escalado: la fuente del navegador tiene
+   su propio tamaño (sugerido 720x220) y la tarjeta va arriba a
+   la izquierda de esa fuente, para ubicarla donde quieras en OBS.
+   ------------------------------------------------------------ */
+.layout-alertsonly #stage {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+.layout-alertsonly .alert-card {
+  top: 8px;
+  left: 8px;
+  transform: translateY(-14px) scale(0.95);
+}
+
+.layout-alertsonly .alert-card.is-show {
+  transform: translateY(0) scale(1);
+}
+
+/* ------------------------------------------------------------
+   Alertas (subs, bits, raids)
+   Tarjeta centrada arriba que aparece solo cuando pasa algo.
+   ------------------------------------------------------------ */
+.alert-card {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 680px;
+  padding: 14px 22px 14px 14px;
+  border-radius: 22px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow:
+    0 6px 0 var(--ink),
+    0 22px 40px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -14px) scale(0.95);
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.alert-card.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.alert-face {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+
+.alert-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.alert-text {
+  min-width: 0;
+}
+
+.alert-kind {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--lav-dim);
+}
+
+.alert-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.alert-sub {
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(27, 19, 16, 0.65);
+}
+
+.alert-msg {
+  margin-top: 4px;
+  font-size: 16px;
+  font-style: italic;
+  color: rgba(27, 19, 16, 0.75);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.alert-msg[hidden] {
+  display: none;
+}
+
+.alert-star {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 4px;
+  fill: var(--lav-dim);
+}
+
+/* ------------------------------------------------------------
+   Vista de la streamer (monitor.html)
+   Para abrir en el navegador en una segunda pantalla (o ventana
+   siempre visible junto al juego), NO va como fuente de OBS:
+   el chat llena la ventana, nunca se atenúa y las alertas se
+   ven grandes y parpadeando para que se noten jugando.
+   ------------------------------------------------------------ */
+.layout-monitor {
+  background: radial-gradient(1200px 700px at 50% 20%, #2c2340 0%, #171221 55%, #0c0910 100%);
+}
+
+.layout-monitor #stage {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-monitor .chat {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  top: auto;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.layout-monitor .chat.is-idle {
+  opacity: 1;
+}
+
+.layout-monitor .alert-card {
+  top: 28px;
+  width: calc(100% - 32px);
+  max-width: 680px;
+  transform: translate(-50%, -14px) scale(1.05);
+}
+
+.layout-monitor .alert-card.is-show {
+  transform: translate(-50%, 0) scale(1.05);
+  animation: alertPulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes alertPulse {
+  from {
+    box-shadow:
+      0 6px 0 var(--ink),
+      0 22px 40px rgba(0, 0, 0, 0.45);
+  }
+  to {
+    box-shadow:
+      0 6px 0 var(--ink),
+      0 0 0 8px rgba(232, 192, 125, 0.65),
+      0 22px 40px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* ------------------------------------------------------------
+   QoL: chat minimal, emotes grandes, encuesta e historial (monitor)
+   ------------------------------------------------------------ */
+.chat.is-minimal .chat-head,
+.chat.is-minimal .chat-foot {
+  display: none;
+}
+
+.chat.is-minimal .messages {
+  padding-top: 14px;
+}
+
+.msg.is-emote-only .emote {
+  height: calc(var(--chat-font) * 2.2);
+  vertical-align: calc(var(--chat-font) * -0.55);
+}
+
+.poll-card {
+  position: absolute;
+  top: 56px;
+  left: 56px;
+  z-index: 15;
+  width: var(--chat-w);
+  max-width: calc(100% - 112px);
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--chat-bg-a) 0%, var(--chat-bg-b) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--chat-bg-a) var(--chat-alpha-a), transparent) 0%,
+    color-mix(in srgb, var(--chat-bg-b) var(--chat-alpha-b), transparent) 100%
+  );
+  border: 2px solid rgba(246, 234, 217, 0.25);
+  border: 2px solid color-mix(in srgb, var(--cream) 25%, transparent);
+  color: var(--cream);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(7px);
+}
+
+.poll-card[hidden] {
+  display: none;
+}
+
+.poll-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--lav);
+}
+
+.poll-question {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 6px 0 10px;
+}
+
+.poll-option {
+  margin-bottom: 9px;
+}
+
+.poll-opt-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.poll-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.poll-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.3s ease;
+}
+
+.poll-foot {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cream-dim);
+}
+
+.layout-monitor .poll-card {
+  top: 16px;
+  left: 16px;
+  width: min(430px, calc(100% - 32px));
+}
+
+.event-log {
+  flex: none;
+  margin-top: 12px;
+  padding: 10px 14px 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(246, 234, 217, 0.14);
+  border: 1px solid color-mix(in srgb, var(--cream) 14%, transparent);
+  background: rgba(17, 12, 10, 0.72);
+  overflow: hidden;
+}
+
+.event-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--lav);
+}
+
+.monitor-status {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 234, 217, 0.22);
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#event-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#event-log-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 14px;
+  color: var(--cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-time {
+  color: var(--cream-dim);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.event-kind {
+  color: var(--gold);
+  font-weight: 800;
+  flex: none;
+}
+
+.event-title {
+  font-weight: 700;
+}
+
+.event-sub {
+  color: var(--cream-dim);
+}
+
+.event-empty {
+  color: var(--cream-dim);
+}
+
+/* ------------------------------------------------------------
+   Animaciones
+   ------------------------------------------------------------ */
+@keyframes float {
+  0%,
+  100% {
+    transform: rotate(var(--r, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(var(--r, 0deg)) translateY(-10px);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes msgIn {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  40% {
+    transform: scale(1.06) rotate(-1.5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: rotate(-7deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-6deg) translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deco,
+  .mascot,
+  .chat-star,
+  .msg,
+  .layout-monitor .alert-card,
+  .mascot.is-popping .mascot-card {
+    animation: none;
+  }
+
+  .alert-card {
+    transition: none;
+  }
+
+  .poll-bar i {
+    transition: none;
+  }
+}

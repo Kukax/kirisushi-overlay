@@ -1,0 +1,9 @@
+# Piper se prepara solo en cada PC: runtime, entorno y voces no van al repo.
+assets/piper/runtime/
+assets/piper/venv/
+assets/piper/*.onnx
+assets/piper/*.onnx.json
+assets/piper/samples/
+assets/piper/python-embed.zip
+assets/piper/get-pip.py
+__pycache__/

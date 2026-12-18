@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vista de la streamer — chat y alertas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="overlay.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#171221" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Monitor" />
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  </head>
+  <body class="layout-monitor">
+    <!-- sprite de iconos (estrellitas del chat y de la tarjeta) -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path
+          d="M12 2.1l2.96 6.02 6.64.96-4.8 4.69 1.13 6.61L12 17.24 6.07 20.4l1.13-6.61-4.8-4.69 6.64-.96z"
+        />
+      </symbol>
+    </svg>
+
+    <div id="stage">
+      <!-- encuesta del chat (la abre un mod; el chat vota con números) -->
+      <div class="poll-card" id="poll-card" hidden>
+        <div class="poll-head"><span>encuesta</span><span id="poll-timer"></span></div>
+        <div class="poll-question" id="poll-question"></div>
+        <div class="poll-options" id="poll-options"></div>
+        <div class="poll-foot" id="poll-foot"></div>
+      </div>
+
+      <!-- alerta de sub / bits / raid: grande y parpadeante para que se note jugando -->
+      <div class="alert-card" id="alert-card" aria-live="polite">
+        <div class="alert-face"><img id="alert-face-img" src="assets/faces/wink.png" alt="" /></div>
+        <div class="alert-text">
+          <div class="alert-kind" id="alert-kind">nuevo sub</div>
+          <div class="alert-title" id="alert-title">—</div>
+          <div class="alert-sub" id="alert-sub"></div>
+          <div class="alert-msg" id="alert-msg" hidden></div>
+        </div>
+        <svg class="alert-star" aria-hidden="true"><use href="#i-star" /></svg>
+      </div>
+
+      <!-- chat ocupando toda la ventana (segunda pantalla / ventana siempre visible) -->
+      <section class="chat" id="chat" aria-label="Chat de Twitch">
+        <header class="chat-head">
+          <img class="chat-avatar" id="chat-avatar" src="assets/avatar.png" alt="" />
+          <div class="chat-head-text">
+            <span class="chat-title">chat</span>
+            <span class="chat-sub" id="chat-sub">conectando…</span>
+          </div>
+          <span class="chat-bangs" aria-hidden="true"><i></i><i></i></span>
+          <svg class="chat-star" aria-hidden="true"><use href="#i-star" /></svg>
+        </header>
+        <div class="messages" id="messages" role="log" aria-live="polite"></div>
+        <footer class="chat-foot">
+          <svg class="foot-star" aria-hidden="true"><use href="#i-star" /></svg>
+          <span id="chat-foot-text">chat de twitch</span>
+          <svg class="foot-star" aria-hidden="true"><use href="#i-star" /></svg>
+        </footer>
+      </section>
+
+      <!-- historial reciente + estado (solo monitor: para ver lo que pasó jugando) -->
+      <section class="event-log" id="event-log" aria-label="Últimos eventos">
+        <header class="event-log-head">
+          <span>Últimos eventos</span>
+          <span class="monitor-status" id="monitor-status">…</span>
+          <span class="monitor-status" id="monitor-follows-status">…</span>
+        </header>
+        <ul id="event-log-list"></ul>
+      </section>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="overlay.js" defer></script>
+    <script>
+      // PWA + pantalla despierta, solo para esta vista (la de la streamer).
+      (function () {
+        if ("serviceWorker" in navigator) {
+          window.addEventListener("load", function () {
+            navigator.serviceWorker.register("sw.js").catch(function () {});
+          });
+        }
+
+        var wakeLock = null;
+        function acquireWakeLock() {
+          if (!("wakeLock" in navigator) || wakeLock) return;
+          if (document.visibilityState !== "visible") return;
+          navigator.wakeLock
+            .request("screen")
+            .then(function (lock) {
+              wakeLock = lock;
+              lock.addEventListener("release", function () {
+                wakeLock = null;
+              });
+            })
+            .catch(function () {});
+        }
+
+        window.addEventListener("load", acquireWakeLock);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") acquireWakeLock();
+        });
+        ["pointerdown", "touchstart", "keydown"].forEach(function (type) {
+          window.addEventListener(type, acquireWakeLock, { passive: true });
+        });
+      })();
+    </script>
+  </body>
+</html>
