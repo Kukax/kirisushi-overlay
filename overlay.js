@@ -802,9 +802,19 @@
     const rawLower = String(text || "").toLowerCase();
     if (ttsBlockedWords.some((word) => rawLower.includes(word))) return;
 
-    let clean = sanitizeSpeech(text).replace(/^cheer\d+\s*/i, "");
+    const speakName = String(name || "alguien").replace(/[^\p{L}\p{N}_]/gu, " ").trim() || "alguien";
+    const hasLink =
+      /https?:\/\/\S+|\bwww\.\S+/i.test(String(text || "")) ||
+      /\b[\p{L}\p{N}-]+\.(com|net|org|tv|gg|ly|io|me|cl|ar|mx|es|co|app|xyz|link|site|online|shop|store)\b(\/\S*)?/iu.test(
+        String(text || ""),
+      );
+
+    // Mensaje con enlace: no se lee el contenido, solo se avisa quién lo mandó.
+    let clean = hasLink
+      ? `${speakName} envió un enlace`
+      : sanitizeSpeech(text).replace(/^cheer\d+\s*/i, "");
     if (!clean) return;
-    if (ttsReadUsername) {
+    if (ttsReadUsername && !hasLink) {
       clean = `${String(name || "").replace(/[^\p{L}\p{N}_]/gu, " ")} dice: ${clean}`;
     }
     const chunks = splitSpeechChunks(clean);

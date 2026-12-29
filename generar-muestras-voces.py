@@ -68,8 +68,24 @@ def ensure_model(models_dir, voice_name):
     for suffix, dest, url in files:
         if not os.path.exists(dest):
             print(f"Descargando {voice_name}{suffix} ...", flush=True)
-            urllib.request.urlretrieve(url, dest)
+            # Se baja a .part y se renombra al final: si se corta, no queda
+            # un archivo a medias que después parezca válido.
+            part = dest + ".part"
+            try:
+                urllib.request.urlretrieve(url, part)
+                os.replace(part, dest)
+            finally:
+                if os.path.exists(part):
+                    os.remove(part)
     return model_path
+
+
+def remove_model(model_path):
+    for path in (model_path, model_path + ".json"):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
 
 
 def load_piper():
@@ -95,20 +111,42 @@ def main():
         raise SystemExit("Falta piper-tts. Instalalo una vez con:\n    pip install piper-tts")
 
     os.makedirs(args.out_dir, exist_ok=True)
+    ok, failed = [], []
     for voice_name in args.voices:
-        model_path = ensure_model(args.models_dir, voice_name)
         out_path = os.path.join(args.out_dir, f"{voice_name}.wav")
-        print(f"Sintetizando {voice_name} ...", flush=True)
-        voice = PiperVoice.load(model_path)
-        with wave.open(out_path, "wb") as wav:
-            voice.synthesize_wav(args.text, wav)
-        del voice
-        gc.collect()
-        with wave.open(out_path) as wav:
-            seconds = wav.getnframes() / wav.getframerate()
-        print(f"  OK -> {out_path} ({seconds:.1f} s)")
+        done = False
+        for attempt in (1, 2):
+            model_path = os.path.join(args.models_dir, f"{voice_name}.onnx")
+            try:
+                model_path = ensure_model(args.models_dir, voice_name)
+                print(f"Sintetizando {voice_name} ...", flush=True)
+                voice = PiperVoice.load(model_path)
+                with wave.open(out_path, "wb") as wav:
+                    voice.synthesize_wav(args.text, wav)
+                del voice
+                gc.collect()
+                with wave.open(out_path) as wav:
+                    seconds = wav.getnframes() / wav.getframerate()
+                print(f"  OK -> {out_path} ({seconds:.1f} s)")
+                done = True
+                break
+            except SystemExit:
+                raise
+            except Exception as exc:  # una voz rota no corta las demás
+                print(f"  Falló {voice_name} (intento {attempt}): {exc}", flush=True)
+                # Modelo posiblemente corrupto: se borra y se baja de nuevo una vez.
+                remove_model(model_path)
+                gc.collect()
+        (ok if done else failed).append(voice_name)
 
-    print("Listo. Abrí probar-voces.html para escucharlas.")
+    print()
+    print(f"Muestras listas: {len(ok)} de {len(args.voices)}.")
+    if failed:
+        print("No se pudieron generar: " + ", ".join(failed))
+        print("(Revisá internet y volvé a ejecutar probar-voces.bat: solo descarga las que faltan.)")
+    if not ok:
+        raise SystemExit(1)
+    print("Abrí probar-voces.html para escucharlas.")
 
 
 if __name__ == "__main__":

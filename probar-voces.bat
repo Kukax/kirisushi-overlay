@@ -1,20 +1,35 @@
 @echo off
 title Probar voces de Piper
-cd /d %~dp0
+cd /d "%~dp0"
 
-rem Usa el mismo Python que iniciar-piper.bat: primero el runtime embebido,
-rem despues el venv del sistema. Si no existe, avisa (no instala aparte).
+rem Usa el mismo Python que iniciar-piper.bat. Prueba primero el que YA tenga
+rem Piper instalado (runtime portable o venv); si ninguno lo tiene, intenta
+rem instalarlo en el que exista. Si no hay ninguno, avisa.
 
 set "RP=%~dp0assets\piper\runtime\python.exe"
 set "VPY=%~dp0assets\piper\venv\Scripts\python.exe"
 set "PY="
-if exist "%RP%" set "PY=%RP%"
-if not defined PY if exist "%VPY%" set "PY=%VPY%"
+
+if exist "%RP%" "%RP%" -c "import piper" >nul 2>&1 && set "PY=%RP%"
+if not defined PY if exist "%VPY%" "%VPY%" -c "import piper" >nul 2>&1 && set "PY=%VPY%"
+
+if not defined PY (
+    if exist "%VPY%" (
+        set "PY=%VPY%"
+    ) else if exist "%RP%" (
+        set "PY=%RP%"
+    )
+)
 if not defined PY goto :needpiper
 
-"%PY%" -c "import piper_tts" 2>nul || "%PY%" -c "import piper" 2>nul || "%PY%" -m pip install piper-tts || goto :err
+echo Usando Python: %PY%
+"%PY%" -c "import piper" >nul 2>&1 || (
+    echo Piper no esta instalado en ese Python. Instalando piper-tts...
+    "%PY%" -m pip install piper-tts || goto :errpip
+)
+
 "%PY%" generar-muestras-voces.py %*
-if errorlevel 1 goto :err
+if errorlevel 1 goto :errvoices
 start "" "probar-voces.html"
 echo.
 echo Listo: se abrio la pagina con las muestras. Escuchalas y elegi una.
@@ -29,8 +44,19 @@ echo y despues volve a ejecutar probar-voces.bat.
 pause
 goto :eof
 
-:err
+:errpip
 echo.
-echo Algo fallo. Revisa la conexion a internet o volve a ejecutar iniciar-piper.bat.
+echo Algo fallo al instalar Piper (pip install piper-tts).
+echo Cerra esta ventana, borra la carpeta assets\piper\runtime si existe,
+echo ejecuta iniciar-piper.bat hasta que quede abierto sin errores
+echo y despues volve a ejecutar probar-voces.bat.
+pause
+goto :eof
+
+:errvoices
+echo.
+echo Algo fallo: no se pudo generar ninguna muestra de voz.
+echo Revisa la conexion a internet (las voces se bajan de huggingface.co)
+echo y manda una foto de las lineas de arriba si sigue fallando.
 pause
 goto :eof
