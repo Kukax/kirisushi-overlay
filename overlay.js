@@ -674,6 +674,7 @@
   const ttsVolume = ttsNum(CFG.ttsVolume, 1, 0, 1);
   const ttsRate = ttsNum(CFG.ttsRate, 1.05, 0.5, 2);
   const ttsReadUsername = CFG.ttsReadUsername === true;
+  const ttsVoice = String(CFG.ttsVoice || "").trim();
   let ttsMuted = false;
   const ttsPending = [];
   const ttsReady = [];
@@ -906,7 +907,11 @@
       const res = await fetch(ttsUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: item.text, length_scale: Number((1 / ttsRate).toFixed(3)) }),
+        body: JSON.stringify({
+          text: item.text,
+          voice: ttsVoice || undefined,
+          length_scale: Number((1 / ttsRate).toFixed(3)),
+        }),
       });
       if (!res.ok) throw new Error(`Piper HTTP ${res.status}`);
       if (finished) return;

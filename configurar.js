@@ -589,9 +589,11 @@
       const data = await res.json();
       const voice = data.voice || "?";
       const wanted = String(state.ttsVoice || "").trim();
-      let text = `Piper conectado · voz activa: ${voice}`;
+      let text = `Piper conectado · voz por defecto: ${voice}`;
       if (wanted && wanted !== voice) {
-        text += ` · elegiste ${wanted}: guardá y reiniciá iniciar-piper.bat para aplicarla`;
+        text += data.per_request_voice
+          ? ` · el overlay usa ${wanted} (se carga sola la primera vez)`
+          : ` · elegiste ${wanted}: actualizá el overlay y reiniciá iniciar-piper.bat`;
       }
       statusEl.textContent = text;
     } catch {
@@ -605,9 +607,14 @@
       const res = await fetch(state.ttsUrl || "http://127.0.0.1:5000/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: "Probando la voz del chat" }),
+        body: JSON.stringify({
+          text: "Probando la voz del chat",
+          voice: String(state.ttsVoice || "").trim() || undefined,
+        }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const usedVoice = res.headers.get("X-Piper-Voice");
+      if (usedVoice) toast(`Sonando: ${usedVoice}`);
       const audio = new Audio(URL.createObjectURL(await res.blob()));
       audio.volume = Number(state.ttsVolume ?? 1) || 0;
       await audio.play();

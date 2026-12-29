@@ -12,8 +12,10 @@ Uso:
                            [--host 127.0.0.1] [--port 5000]
 
 Si no se pasa --voice, lee ttsVoice de config.local.js (o, si está vacío,
-de config.js) y, si tampoco hay, usa es_ES-davefx-medium. Así la voz que
-elegís en el panel configurar.html se aplica al reiniciar iniciar-piper.bat.
+de config.js) y, si tampoco hay, usa es_ES-davefx-medium. Esa es la voz
+por defecto; además el overlay manda "voice" en cada pedido, así que la voz
+elegida en configurar.html se usa sin reiniciar el servidor (se carga la
+primera vez que se pide y queda en memoria).
 
 Si el modelo no está, se descarga solo desde HuggingFace (rhasspy/piper-voices)
 a assets/piper/. Voces en español: es_ES-davefx-medium (default),
@@ -23,7 +25,7 @@ y es_AR-daniela-high. Además, de la comunidad: es_ES-alba-medium (femenina)
 y es_MX-cortana-high. Para escucharlas todas: probar-voces.bat.
 
 Endpoints:
-    POST /tts    {"text": "...", "length_scale": 1.0, "noise_scale": 0.667, "noise_w": 0.8}
+    POST /tts    {"text": "...", "voice": "es_AR-daniela-high", "length_scale": 1.0, "noise_scale": 0.667, "noise_w": 0.8}
                  -> audio/wav
     GET  /health -> {"ok": true, "voice": "...", "sample_rate": 22050}
 """
@@ -102,8 +104,23 @@ def ensure_model(model_path, voice_name):
         if os.path.exists(dest):
             continue
         print(f"Descargando voz ({suffix}) desde {url} ...", flush=True)
-        urllib.request.urlretrieve(url, dest)
+        # Se baja a .part y se renombra: una descarga cortada no deja un modelo roto.
+        part = dest + ".part"
+        try:
+            urllib.request.urlretrieve(url, part)
+            os.replace(part, dest)
+        finally:
+            if os.path.exists(part):
+                os.remove(part)
     print(f"Voz lista: {model_path}", flush=True)
+
+
+VOICE_NAME_RE = re.compile(r"^[a-z]{2}_[A-Z]{2}-[a-z0-9_]+-[a-z0-9_]+$")
+MAX_CACHED_VOICES = 3  # cada voz ocupa RAM; se guardan las últimas usadas
+
+
+def valid_voice_name(name):
+    return bool(name) and (name in VOICE_SOURCES or bool(VOICE_NAME_RE.match(name)))
 
 
 class PiperEngine:
@@ -136,6 +153,34 @@ class PiperEngine:
 class Handler(BaseHTTPRequestHandler):
     engine = None
     voice_name = DEFAULT_VOICE
+    # Voces extra cargadas a pedido: el overlay manda "voice" en cada POST,
+    # así cambiar la voz en el panel no obliga a reiniciar este servidor.
+    engines = {}
+    engines_order = []
+    engines_lock = threading.Lock()
+
+    @classmethod
+    def get_engine(cls, voice):
+        if not voice or voice == cls.voice_name:
+            return cls.engine, cls.voice_name
+        if not valid_voice_name(voice):
+            raise ValueError(f"nombre de voz inválido: {voice!r}")
+        with cls.engines_lock:
+            engine = cls.engines.get(voice)
+            if engine is None:
+                print(f"Cargando voz {voice} (primera vez puede tardar)...", flush=True)
+                model_path = default_model_path(voice)
+                ensure_model(model_path, voice)
+                engine = PiperEngine(model_path)
+                cls.engines[voice] = engine
+                print(f"Voz {voice} lista.", flush=True)
+            if voice in cls.engines_order:
+                cls.engines_order.remove(voice)
+            cls.engines_order.append(voice)
+            while len(cls.engines_order) > MAX_CACHED_VOICES:
+                old = cls.engines_order.pop(0)
+                cls.engines.pop(old, None)
+            return engine, voice
 
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -164,6 +209,8 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "ok": True,
                     "voice": self.voice_name,
+                    "voices_loaded": [self.voice_name] + list(self.engines_order),
+                    "per_request_voice": True,
                     "sample_rate": getattr(self.engine, "sample_rate", None),
                 },
             )
@@ -194,8 +241,18 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 return default
 
+        requested = str(payload.get("voice") or "").strip()
         try:
-            wav_bytes = self.engine.synthesize(
+            engine, used_voice = self.get_engine(requested)
+        except ValueError as exc:
+            self._json(400, {"error": str(exc)})
+            return
+        except Exception as exc:
+            print(f"No se pudo cargar la voz {requested}: {exc}. Uso {self.voice_name}.", flush=True)
+            engine, used_voice = self.engine, self.voice_name
+
+        try:
+            wav_bytes = engine.synthesize(
                 text,
                 length_scale=clamp(payload.get("length_scale"), 1.0, 0.5, 2.0),
                 noise_scale=clamp(payload.get("noise_scale"), 0.667, 0.0, 2.0),
@@ -208,6 +265,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self._cors()
         self.send_header("Content-Type", "audio/wav")
+        self.send_header("X-Piper-Voice", used_voice)
+        self.send_header("Access-Control-Expose-Headers", "X-Piper-Voice")
         self.send_header("Content-Length", str(len(wav_bytes)))
         self.end_headers()
         self.wfile.write(wav_bytes)
