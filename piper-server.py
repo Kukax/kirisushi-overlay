@@ -73,7 +73,9 @@ def read_config_voice():
                 text = handle.read()
         except OSError:
             continue
-        for match in re.finditer(r'\bttsVoice\s*:\s*["\']([^"\']+)["\']', text):
+        # Acepta ttsVoice: "x" (config.js) y "ttsVoice": "x" (config.local.js
+        # que genera el panel, con la clave entre comillas).
+        for match in re.finditer(r'["\']?\bttsVoice["\']?\s*:\s*["\']([^"\']*)["\']', text):
             value = match.group(1).strip()
             if value:
                 return value
